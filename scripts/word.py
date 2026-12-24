@@ -12,7 +12,7 @@ from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Cm, Pt, RGBColor
 
-from guia import ESPECIALIDAD, ROOT, cargar, lista, nivel
+from guia import ESPECIALIDAD, ROOT, cargar, limpio, lista, nivel
 
 AZUL, GRIS, ROJO = RGBColor(0x1F, 0x3A, 0x5F), RGBColor(0x59, 0x59, 0x59), RGBColor(0x9C, 0x2A, 0x00)
 ANCHOS = [Cm(1.9), Cm(9.6), Cm(2.3), Cm(4.2)]
@@ -37,14 +37,6 @@ def texto(parrafo, contenido, **fmt):
     if "color" in fmt:
         r.font.color.rgb = fmt["color"]
     return r
-
-
-def limpio(s):
-    """Cambia los ID de pregunta, que no le sirven a quien revisa, por «una pregunta» y «otra»."""
-    s = re.sub(r" \(`[^`]*`\)", "", s)
-    nombres = iter(("una pregunta", "otra"))
-    s = re.sub(r"`[^`]*`", lambda m: next(nombres, "otra"), s)
-    return s[:1].upper() + s[1:]
 
 
 def campo(parrafo, codigo):

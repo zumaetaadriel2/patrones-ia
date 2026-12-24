@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Patrones">
+<title>Patrones de examen</title>
+<style>
+:root {
+  --fondo: #eef2f6; --hoja: #fff; --tinta: #16243a; --suave: #56657a; --linea: #d3dbe5;
+  --marca: #1d4f91; --sobre-marca: #fff; --marca-suave: #e3ecf8; --aviso: #8a4200; --aviso-fondo: #fdefdc;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fondo: #0f1722; --hoja: #18222f; --tinta: #e8eef6; --suave: #a3b1c2; --linea: #2d3b4d;
+    --marca: #8fbcf5; --sobre-marca: #0d1b2e; --marca-suave: #203450; --aviso: #ffc48a; --aviso-fondo: #3a2812;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--fondo); color: var(--tinta); font: 1rem/1.5 system-ui, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 40rem; margin: 0 auto; padding: 1.25rem 1rem calc(6rem + env(safe-area-inset-bottom)); }
+h1 { font-size: 1.5rem; line-height: 1.2; margin: 0; }
+h2 { font-size: 1.05rem; margin: 1.75rem 0 .5rem; }
+p { margin: .5rem 0; }
+.suave { color: var(--suave); font-size: .9rem; }
+button, select, input, textarea { font: inherit; color: inherit; }
+button { min-height: 2.9rem; padding: .5rem 1rem; border: 1px solid var(--linea); border-radius: .6rem; background: var(--hoja); font-weight: 600; cursor: pointer; }
+button.principal { background: var(--marca); border-color: var(--marca); color: var(--sobre-marca); }
+button.enlace { border: 0; background: none; color: var(--marca); padding: .5rem 0; }
+:focus-visible { outline: 3px solid var(--marca); outline-offset: 2px; }
+select, input, textarea { width: 100%; min-height: 2.9rem; padding: .55rem .75rem; border: 1px solid var(--linea); border-radius: .6rem; background: var(--hoja); }
+textarea { min-height: 6rem; resize: vertical; }
+label { display: block; font-weight: 600; margin: 1rem 0 .3rem; }
+.casilla { display: flex; gap: .6rem; align-items: center; min-height: 2.9rem; font-weight: 400; margin: .25rem 0 1rem; }
+.casilla input { width: 1.25rem; min-height: 1.25rem; accent-color: var(--marca); }
+.ancho { width: 100%; }
+.dos { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin-top: 1rem; }
+.fila { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
+.hoja { background: var(--hoja); border: 1px solid var(--linea); border-radius: .9rem; padding: 1.1rem; margin: .9rem 0; }
+.pistas { list-style: none; margin: .75rem 0 0; padding: 0; font-size: 1.2rem; line-height: 1.35; }
+.pistas li { display: grid; grid-template-columns: 1.5rem 1fr; padding: .3rem 0; }
+.pistas li::before { content: "+"; color: var(--suave); }
+.pistas li:first-child::before { content: ""; }
+.respuesta { display: grid; grid-template-columns: 1.5rem 1fr; margin: .9rem 0 0; padding-top: .9rem; border-top: 1px solid var(--linea); font-size: 1.3rem; line-height: 1.3; font-weight: 700; color: var(--marca); }
+.respuesta::before { content: "→"; }
+.aviso { background: var(--aviso-fondo); color: var(--aviso); border-radius: .6rem; padding: .6rem .8rem; font-size: .95rem; }
+.lista .pistas, .lista .respuesta { font-size: 1.05rem; }
+.barra { height: .5rem; border-radius: 1rem; background: var(--linea); overflow: hidden; }
+.barra i { display: block; height: 100%; background: var(--marca); }
+.tema { padding: .55rem 0; border-bottom: 1px solid var(--linea); }
+.estrellas { white-space: nowrap; letter-spacing: .05em; }
+nav { position: fixed; inset: auto 0 0; display: flex; justify-content: center; background: var(--hoja); border-top: 1px solid var(--linea); padding-bottom: env(safe-area-inset-bottom); }
+nav button { flex: 1; max-width: 13rem; min-height: 3.6rem; border: 0; border-top: 3px solid transparent; border-radius: 0; background: none; color: var(--suave); }
+nav button[aria-current="page"] { color: var(--marca); border-top-color: var(--marca); }
+</style>
+</head>
+<body>
+<main id="vista" tabindex="-1" style="outline:0"></main>
+<nav aria-label="Secciones">
+  <button data-ir="estudiar">Estudiar</button>
+  <button data-ir="buscar">Buscar</button>
+  <button data-ir="revisar">Revisar</button>
+</nav>
+<script id="datos" type="application/json">__DATOS__</script>
+<script>
+"use strict";
+const { titulo, clave, patrones } = JSON.parse(document.getElementById("datos").textContent);
+const porId = new Map(patrones.map((p) => [p.id, p]));
+const temas = [...new Set(patrones.map((p) => p.tema))];
+const vista = document.getElementById("vista");
+const DIAS = [0, 1, 3, 7, 14, 30]; // espera según cuántas veces seguidas la supo
+const DOMINADA = 3;
+const POR_SESION = 20;
+
+// ---- Avance guardado en este navegador
+let guarda = true;
+let estado = { cajas: {}, revision: {} };
+try { estado = { ...estado, ...JSON.parse(localStorage.getItem(clave) || "{}") }; } catch { guarda = false; }
+function guardar() {
+  try { localStorage.setItem(clave, JSON.stringify(estado)); } catch { guarda = false; }
+}
+guardar();
+const hoy = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5);
+
+// ---- Utilidades
+function h(tipo, atributos = {}, ...hijos) {
+  const e = document.createElement(tipo);
+  for (const [k, v] of Object.entries(atributos)) {
+    if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else if (v === true) e.setAttribute(k, "");
+    else if (v !== false && v != null) e.setAttribute(k, v);
+  }
+  e.append(...hijos.flat(Infinity).filter((x) => x != null && x !== false));
+  return e;
+}
+const simple = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const estrellas = (p) => h("span", { class: "estrellas", role: "img", "aria-label": `${p.nivel} de 3 estrellas` }, "★".repeat(p.nivel));
+const dudoso = (p) => p.avisos.length > 0;
+function pintar(...hijos) {
+  vista.replaceChildren(...hijos.flat(Infinity).filter(Boolean));
+  if (!guarda) vista.prepend(h("p", { class: "aviso" }, "Este navegador no permite guardar tu avance. Se perderá al cerrar la página."));
+  window.scrollTo(0, 0);
+}
+const pistas = (p) => h("ul", { class: "pistas" }, p.pistas.split(" + ").map((x) => h("li", {}, h("span", {}, x))));
+const solucion = (p) => [
+  h("p", { class: "respuesta" }, h("span", {}, p.respuesta)),
+  p.distincion && h("p", {}, h("strong", {}, "No confundir: "), p.distincion),
+  p.avisos.length > 0 && h("p", { class: "aviso" }, h("strong", {}, "Clave dudosa: "), p.avisos.join(" ")),
+  h("p", { class: "suave" }, estrellas(p), ` Cayó: ${p.cayo} · ${p.id}`),
+];
+
+// ---- Estudiar
+let filtro = { tema: "", repetidos: false };
+const elegidos = () => patrones.filter((p) => (!filtro.tema || p.tema === filtro.tema) && (!filtro.repetidos || p.nivel > 1));
+function pendientes() {
+  const lista = elegidos(), dia = hoy();
+  const repaso = lista.filter((p) => estado.cajas[p.id]?.vence <= dia).sort((a, b) => estado.cajas[a.id].vence - estado.cajas[b.id].vence);
+  const nuevos = lista.filter((p) => !estado.cajas[p.id]).sort((a, b) => b.nivel - a.nivel);
+  return { repaso, nuevos };
+}
+const dominados = (lista) => lista.filter((p) => estado.cajas[p.id]?.caja >= DOMINADA).length;
+
+function estudiar() {
+  const { repaso, nuevos } = pendientes();
+  const cola = [...repaso, ...nuevos].slice(0, POR_SESION);
+  const total = dominados(patrones);
+  const selector = h("select", { id: "tema", onchange: (e) => { filtro.tema = e.target.value; estudiar(); document.getElementById("tema").focus(); } },
+    h("option", { value: "" }, "Todos los temas"), temas.map((t) => h("option", { value: t, selected: t === filtro.tema }, t)));
+  pintar(
+    h("h1", {}, titulo),
+    h("p", { class: "suave" }, "Lee las pistas, piensa la respuesta y luego compruébala."),
+    h("label", { for: "tema" }, "Tema"), selector,
+    h("label", { class: "casilla" }, h("input", { type: "checkbox", id: "rep", checked: filtro.repetidos,
+      onchange: (e) => { filtro.repetidos = e.target.checked; estudiar(); document.getElementById("rep").focus(); } }), "Solo los que cayeron en 2 exámenes o más"),
+    cola.length
+      ? h("button", { class: "principal ancho", onclick: () => sesion(cola) }, `Estudiar ${cola.length} ${cola.length === 1 ? "patrón" : "patrones"}`)
+      : !elegidos().length
+      ? h("p", { class: "hoja" }, "Este tema no tiene patrones repetidos. Quita el filtro para ver el resto.")
+      : h("div", { class: "hoja" }, h("p", {}, "Por hoy no te toca repasar nada aquí. Vuelve mañana o elige otro tema."),
+          h("button", { class: "ancho", onclick: () => sesion(elegidos().sort((a, b) => estado.cajas[a.id].caja - estado.cajas[b.id].caja).slice(0, POR_SESION)) }, "Repasar de todos modos")),
+    h("p", { class: "suave" }, `${repaso.length} por repasar hoy · ${nuevos.length} sin ver`),
+    h("h2", {}, `Dominas ${total} de ${patrones.length}`),
+    h("p", { class: "suave" }, `Un patrón queda dominado cuando lo sabes ${DOMINADA} veces seguidas, en días distintos.`),
+    temas.map((t) => {
+      const lista = patrones.filter((p) => p.tema === t), n = dominados(lista);
+      return h("div", { class: "tema" }, h("div", { class: "fila" }, h("span", {}, t), h("span", { class: "suave" }, `${n}/${lista.length}`)),
+        h("div", { class: "barra", "aria-hidden": "true" }, h("i", { style: `width:${(100 * n) / lista.length}%` })));
+    }),
+    h("p", { class: "suave" }, "Las claves vienen de academias; ninguna es oficial. Es material de estudio, no una guía clínica."),
+  );
+}
+
+let teclas = null;
+function sesion(cola) {
+  cola = [...cola];
+  const total = cola.length, falladas = new Set();
+  let hechas = 0;
+  const responder = (p, supo) => {
+    const c = estado.cajas[p.id] || { caja: 0, vence: 0 }, dia = hoy();
+    if (!supo) {
+      falladas.add(p.id);
+      estado.cajas[p.id] = { caja: 0, vence: dia };
+      cola.splice(Math.min(4, cola.length), 0, p); // vuelve a salir en unas tarjetas
+    } else {
+      hechas++;
+      // Sube una vez por día: repetirla en la misma sesión no la da por dominada.
+      const caja = falladas.has(p.id) || (c.visto === dia) ? Math.max(c.caja, 1) : Math.min(c.caja + 1, DIAS.length - 1);
+      estado.cajas[p.id] = { caja, vence: dia + DIAS[caja], visto: dia };
+    }
+    guardar();
+    siguiente();
+  };
+  const siguiente = () => {
+    const p = cola.shift();
+    if (!p) return fin();
+    const detalle = h("div", { hidden: true, "aria-live": "polite" });
+    const ver = h("button", { class: "principal ancho", style: "margin-top:1rem", onclick: () => mostrar() }, "Ver respuesta");
+    const mostrar = () => {
+      ver.hidden = true;
+      detalle.hidden = false;
+      const si = h("button", { class: "principal", onclick: () => responder(p, true) }, "La sabía");
+      // El tema sale con la respuesta: antes la delataría.
+      detalle.append(...solucion(p).filter(Boolean), h("p", { class: "suave" }, p.tema), h("div", { class: "dos" }, h("button", { onclick: () => responder(p, false) }, "No la sabía"), si), corregir(p));
+      si.focus({ preventScroll: true });
+      teclas = { 1: () => responder(p, false), 2: () => responder(p, true) };
+    };
+    teclas = { " ": mostrar, Enter: mostrar };
+    pintar(
+      h("div", { class: "fila" }, h("button", { class: "enlace", onclick: () => ir("estudiar") }, "Terminar"), h("span", { class: "suave" }, `${hechas} de ${total}`)),
+      h("div", { class: "barra", "aria-hidden": "true" }, h("i", { style: `width:${(100 * hechas) / total}%` })),
+      h("section", { class: "hoja" }, pistas(p), ver, detalle),
+    );
+    ver.focus({ preventScroll: true });
+  };
+  const fin = () => {
+    teclas = null;
+    pintar(
+      h("h1", {}, "Sesión terminada"),
+      h("p", {}, `Supiste ${total - falladas.size} de ${total} a la primera.`),
+      falladas.size > 0 && h("h2", {}, "Para volver a mirar"),
+      [...falladas].map((id) => ficha(porId.get(id))),
+      h("button", { class: "principal ancho", onclick: () => ir("estudiar") }, "Volver al inicio"),
+    );
+  };
+  siguiente();
+}
+
+// ---- Buscar
+const ficha = (p) => h("article", { class: "hoja lista" }, h("div", { class: "suave" }, p.tema), pistas(p), solucion(p));
+let consulta = "";
+function buscar() {
+  const zona = h("div"), cuenta = h("p", { class: "suave", "aria-live": "polite" });
+  const filtrar = () => {
+    const palabras = simple(consulta).split(/\s+/).filter(Boolean);
+    const lista = palabras.length ? patrones.filter((p) => palabras.every((w) => p.texto.includes(w))) : [];
+    cuenta.textContent = !palabras.length ? "Prueba con «sangrado», «cesárea» o «Rh»."
+      : lista.length ? `${lista.length} ${lista.length === 1 ? "patrón" : "patrones"}` : "Ningún patrón tiene esas palabras. Prueba con menos o con un sinónimo.";
+    zona.replaceChildren(...lista.sort((a, b) => b.nivel - a.nivel).map(ficha));
+  };
+  pintar(h("h1", {}, "Buscar"), h("label", { for: "q" }, "Pista, enfermedad o código"),
+    h("input", { id: "q", type: "search", autocomplete: "off", value: consulta, oninput: (e) => { consulta = e.target.value; filtrar(); } }), cuenta, zona);
+  filtrar();
+}
+
+// ---- Revisar
+function formulario(p, alGuardar) {
+  const nota = h("textarea", { id: "nota-" + p.id });
+  nota.value = estado.revision[p.id]?.nota || "";
+  return h("div", {}, h("label", { for: "nota-" + p.id }, "Qué hay que corregir"), nota,
+    h("button", { class: "principal ancho", style: "margin-top:.6rem", onclick: () => {
+      if (!nota.value.trim()) return nota.focus();
+      estado.revision[p.id] = { estado: "corregir", nota: nota.value.trim() };
+      guardar();
+      alGuardar();
+    } }, "Guardar corrección"));
+}
+function corregir(p) {
+  const caja = h("div");
+  const boton = h("button", { class: "enlace", onclick: () => {
+    teclas = null;
+    caja.replaceChildren(formulario(p, () => caja.replaceChildren(h("p", { class: "suave", role: "status" }, "Corrección guardada. Envíala desde Revisar."))));
+    caja.querySelector("textarea").focus();
+  } }, "Corregir este patrón");
+  caja.append(boton);
+  return caja;
+}
+const correcciones = () => patrones.filter((p) => estado.revision[p.id]?.estado === "corregir");
+function resumen() {
+  const lista = correcciones(), bien = patrones.filter((p) => estado.revision[p.id]?.estado === "bien");
+  return [`${titulo}: revisión`, "", "CORREGIR", ...lista.map((p) => `${p.id} (${p.pistas} → ${p.respuesta}): ${estado.revision[p.id].nota}`),
+    "", `BIEN (${bien.length}): ${bien.map((p) => p.id).join(", ")}`].join("\n");
+}
+function revisar() {
+  teclas = null;
+  const faltan = patrones.filter((p) => !estado.revision[p.id]).sort((a, b) => dudoso(b) - dudoso(a) || b.nivel - a.nivel);
+  const p = faltan[0], lista = correcciones(), hechos = patrones.length - faltan.length;
+  const aviso = h("p", { class: "suave", role: "status" });
+  const zona = h("div");
+  const copiar = async () => {
+    try { await navigator.clipboard.writeText(resumen()); aviso.textContent = "Copiado. Pégalo en un mensaje."; }
+    catch {
+      const t = h("textarea", { readonly: true, "aria-label": "Revisión para copiar" });
+      t.value = resumen();
+      aviso.textContent = "Copia este texto y pégalo en un mensaje:";
+      aviso.after(t);
+      t.select();
+    }
+  };
+  pintar(
+    h("h1", {}, "Revisar"),
+    h("p", { class: "suave" }, `${hechos} de ${patrones.length} revisados. Primero salen los de clave dudosa.`),
+    h("div", { class: "barra", "aria-hidden": "true" }, h("i", { style: `width:${(100 * hechos) / patrones.length}%` })),
+    p ? h("section", { class: "hoja" }, h("div", { class: "suave" }, p.tema), pistas(p), solucion(p),
+      h("div", { class: "dos" },
+        h("button", { onclick: () => { zona.replaceChildren(formulario(p, revisar)); zona.querySelector("textarea").focus(); } }, "Corregir"),
+        h("button", { class: "principal", onclick: () => { estado.revision[p.id] = { estado: "bien" }; guardar(); revisar(); } }, "Está bien")), zona)
+      : h("p", {}, "Revisaste todos los patrones."),
+    hechos > 0 && [h("h2", {}, "Enviar la revisión"),
+      h("div", { class: "dos" }, h("button", { onclick: copiar }, "Copiar"),
+        navigator.share && h("button", { onclick: () => navigator.share({ text: resumen() }).catch(() => {}) }, "Compartir")), aviso],
+    lista.length > 0 && [h("h2", {}, `Correcciones (${lista.length})`), lista.map((x) => h("div", { class: "tema" },
+      h("strong", {}, x.id), ` ${x.pistas} → ${x.respuesta}`, h("p", {}, estado.revision[x.id].nota),
+      h("button", { class: "enlace", onclick: () => { delete estado.revision[x.id]; guardar(); revisar(); } }, "Quitar y volver a revisar")))],
+  );
+}
+
+// ---- Navegación
+const secciones = { estudiar, buscar, revisar };
+function ir(cual) {
+  teclas = null;
+  document.querySelectorAll("nav button").forEach((b) => (b.dataset.ir === cual ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current")));
+  secciones[cual]();
+}
+document.querySelector("nav").addEventListener("click", (e) => e.target.dataset.ir && ir(e.target.dataset.ir));
+document.addEventListener("keydown", (e) => {
+  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.target.closest("button, input, textarea, select")) return;
+  const accion = teclas?.[e.key];
+  if (accion) { e.preventDefault(); accion(); }
+});
+document.addEventListener("keydown", (e) => { // 1 y 2 también con un botón enfocado
+  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || !e.target.closest("button") || !["1", "2"].includes(e.key)) return;
+  teclas?.[e.key]?.();
+});
+for (const p of patrones) p.texto = simple([p.id, p.tema, p.pistas, p.respuesta, p.distincion || ""].join(" "));
+document.title = titulo;
+ir("estudiar");
+</script>
+</body>
+</html>
