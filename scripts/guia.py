@@ -6,6 +6,7 @@ Uso: python scripts/guia.py                       (genera guias/essalud/ginecolo
 
 Cada patrón ★★ o ★★★ debe llevar en `revision` todas sus preguntas, comparadas una por una con el patrón:
 "igual" si, sabiendo solo «pista → respuesta», se acierta entre sus opciones; si no, "distinta: motivo".
+Las distintas quedan como evidencia, pero no cuentan para las estrellas.
 """
 import argparse, itertools, json, pathlib, re, sys
 
@@ -64,6 +65,14 @@ def lista(p):
     return ", ".join(map(fmt, p["ex"])) or "sin año"
 
 
+def limpio(s):
+    """Cambia los ID de pregunta, que no le sirven a quien revisa, por «una pregunta» y «otra»."""
+    s = re.sub(r" \(`[^`]*`\)", "", s)
+    nombres = iter(("una pregunta", "otra"))
+    s = re.sub(r"`[^`]*`", lambda m: next(nombres, "otra"), s)
+    return s[:1].upper() + s[1:]
+
+
 def cargar(base):
     """Devuelve (patrones con sus conteos, preguntas por id, configuración). Falla si un ID no existe o falta revisar."""
     base = pathlib.Path(base)
@@ -89,6 +98,12 @@ def cargar(base):
     pendientes = [e for p in patrones for e in revisar(p)]
     if pendientes:
         raise ValueError("Compara el enunciado con el patrón y anótalo en `revision`:\n" + "\n".join(pendientes))
+    for p in patrones:
+        cuentan = [i for i in p["ids"] if i not in distintas(p)]
+        if cuentan:
+            p["ex"], p["inc"], p["n"] = minimo([ap["preguntas"].get(i) or sueltas[i] for i in cuentan])
+        else:
+            p["n"] = 0
     return patrones, preguntas, leer(base / "config/essalud.json")
 
 
@@ -151,7 +166,7 @@ def main(argv=None):
     print(f"{len(patrones)} patrones -> {salida}")
     for p in patrones:
         for i, motivo in distintas(p).items():
-            print(f"AVISO {p['id']} {nivel(p)}: {i} {motivo}")
+            print(f"No cuenta en {p['id']} {nivel(p)}: {i}, {motivo}")
 
 
 if __name__ == "__main__":

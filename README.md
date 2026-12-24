@@ -28,7 +28,7 @@ Piloto con el examen de internado de EsSalud, en Ginecología y Obstetricia:
 | --- | ---: |
 | Preguntas analizadas | 474 |
 | Patrones | 239 |
-| Patrones vistos en 2 exámenes o más | 72 |
+| Patrones vistos en 2 exámenes o más | 70 |
 | Patrones con clave por revisar | 24 |
 
 Los patrones se redactaron con ayuda de IA (Claude) y están en revisión.
@@ -43,11 +43,15 @@ data/proc/apariciones.json  +  data/patrones/essalud/gyo.json
         │  scripts/guia.py     validación, conteo y Markdown
         ▼
 guias/essalud/ginecologia-obstetricia.md
+        │  scripts/app.py      app de estudio en una sola página
+        ▼
+guias/essalud/app/index.html
 ```
 
 | Ruta | Contenido | En el repositorio |
 | --- | --- | --- |
 | `scripts/` | Código | Sí |
+| `app/` | Plantilla de la app, sin datos | Sí |
 | `config/essalud.ejemplo.json` | Plantilla de reglas por fuente | Sí |
 | `ejemplos/` | Muestra de la guía y datos inventados | Sí |
 | `tests/` | Pruebas | Sí |
@@ -63,6 +67,22 @@ python scripts/guia.py --base ejemplos/demo
 ```
 
 Las preguntas reales no se incluyen porque pertenecen a terceros. Para usar datos propios, ponlos en `data/` con la misma estructura de la demo, copia `config/essalud.ejemplo.json` como `config/essalud.json` y ejecuta los mismos comandos sin `--base`.
+
+### App de estudio
+
+```powershell
+python scripts/app.py --base ejemplos/demo
+```
+
+Crea `ejemplos/demo/guias/essalud/app/index.html`, que se abre con doble clic y funciona sin internet:
+
+- **Estudiar**: muestra las pistas y luego la respuesta. Lo que se falla vuelve en la misma sesión, y lo que se sabe, a los 1, 3, 7, 14 y 30 días.
+- **Buscar**: por pista, enfermedad o código, sin importar tildes.
+- **Revisar**: marca cada patrón como correcto o por corregir, y copia el resultado para enviarlo.
+
+El avance se guarda solo en ese navegador. La página no incluye las preguntas ni sus fuentes.
+
+### Word de revisión
 
 Para generar un Word de revisión (requiere `pip install python-docx`):
 

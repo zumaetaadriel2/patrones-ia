@@ -3,7 +3,7 @@ import contextlib, io, json, pathlib, shutil, sys, tempfile, unittest
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
-import cruzar, guia  # noqa: E402
+import app, cruzar, guia  # noqa: E402
 
 CFG = json.loads((ROOT / "ejemplos/demo/config/essalud.json").read_text(encoding="utf-8"))
 
@@ -102,12 +102,26 @@ class Demo(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "DEMO-001: falta revisar ESS_AA_OBST_001"):
                 guia.cargar(self.base)
 
-    def test_avisa_si_una_pregunta_pide_otra_cosa(self):
+    def test_no_cuenta_una_pregunta_que_pide_otra_cosa(self):
         self.cambiar_revision("distinta: pide la conducta")
         salida = io.StringIO()
         with contextlib.redirect_stdout(salida):
             guia.main(["--base", str(self.base)])
-        self.assertIn("AVISO DEMO-001 ★★: ESS_AA_OBST_001 pide la conducta", salida.getvalue())
+        self.assertIn("No cuenta en DEMO-001 ★: ESS_AA_OBST_001, pide la conducta", salida.getvalue())
+
+    def test_genera_la_app_sin_datos_de_las_preguntas(self):
+        with contextlib.redirect_stdout(io.StringIO()):
+            app.main(["--base", str(self.base)])
+        html = (self.base / "guias/essalud/app/index.html").read_text(encoding="utf-8")
+        self.assertIn('"id":"DEMO-005"', html)
+        self.assertNotIn("__DATOS__", html)
+        for privado in ("ESS_", "OBST_00", "academia_a", "banco_base"):
+            self.assertNotIn(privado, html)
+
+    def test_un_texto_no_puede_cerrar_el_script_de_la_app(self):
+        patrones = guia.cargar(self.base)[0]
+        patrones[0]["pistas"] = "</script><b>"
+        self.assertNotIn("</script><b>", app.pagina(patrones))
 
 
 if __name__ == "__main__":
