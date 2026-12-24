@@ -3,8 +3,11 @@
 Uso: python scripts/guia.py                       (genera guias/essalud/ginecologia-obstetricia.md)
      python scripts/guia.py --claves              (además lista cada patrón con la clave de sus preguntas)
      python scripts/guia.py --base ejemplos/demo  (usa los datos inventados)
+
+Cada patrón ★★ o ★★★ debe llevar en `revision` todas sus preguntas, comparadas una por una con el patrón:
+"igual" si, sabiendo solo «pista → respuesta», se acierta entre sus opciones; si no, "distinta: motivo".
 """
-import argparse, itertools, json, pathlib, sys
+import argparse, itertools, json, pathlib, re, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 ESPECIALIDAD = "Ginecología y Obstetricia"
@@ -39,6 +42,21 @@ def nivel(p):
     return "★★★" if p["n"] >= 4 else "★★" if p["n"] >= 2 else "★"
 
 
+def revisar(p):
+    """Errores de revisión: un patrón repetido exige haber comparado cada enunciado con lo que dice el patrón."""
+    if p["n"] < 2:
+        return []
+    revision = p.get("revision", {})
+    return [f"{p['id']}: falta revisar {i}" for i in p["ids"]
+            if revision.get(i) != "igual" and not re.match(r"distinta: \S", revision.get(i, ""))]
+
+
+def distintas(p):
+    """Preguntas que se revisaron y piden otra cosa, con el motivo."""
+    return {i: p["revision"][i].removeprefix("distinta: ") for i in p["ids"]
+            if p.get("revision", {}).get(i, "igual") != "igual"}
+
+
 def lista(p):
     def fmt(g):
         texto = str(g[0]) if len(g) == 1 else f"{g[0]}-{g[-1] % 100:02d}"
@@ -47,7 +65,7 @@ def lista(p):
 
 
 def cargar(base):
-    """Devuelve (patrones con sus conteos, preguntas por id, configuración). Falla si un ID no existe."""
+    """Devuelve (patrones con sus conteos, preguntas por id, configuración). Falla si un ID no existe o falta revisar."""
     base = pathlib.Path(base)
     with open(base / "data/raw/essalud/preguntas.jsonl", encoding="utf-8") as f:
         preguntas = {q["id"]: q for q in map(json.loads, f)}
@@ -68,6 +86,9 @@ def cargar(base):
         p["ia"] = all(i not in preguntas or preguntas[i]["extra"]["clave_resuelta_por"] == "app" for i in p["ids"])
     if errores:
         raise ValueError(f"ID inexistentes: {errores}")
+    pendientes = [e for p in patrones for e in revisar(p)]
+    if pendientes:
+        raise ValueError("Compara el enunciado con el patrón y anótalo en `revision`:\n" + "\n".join(pendientes))
     return patrones, preguntas, leer(base / "config/essalud.json")
 
 
@@ -128,6 +149,9 @@ def main(argv=None):
     salida.parent.mkdir(parents=True, exist_ok=True)
     salida.write_text(markdown(patrones, preguntas, cfg), encoding="utf-8", newline="\n")
     print(f"{len(patrones)} patrones -> {salida}")
+    for p in patrones:
+        for i, motivo in distintas(p).items():
+            print(f"AVISO {p['id']} {nivel(p)}: {i} {motivo}")
 
 
 if __name__ == "__main__":

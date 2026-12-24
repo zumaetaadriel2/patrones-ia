@@ -89,6 +89,26 @@ class Demo(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "ESS_NO_EXISTE_001"):
             guia.cargar(self.base)
 
+    def cambiar_revision(self, valor):
+        """Cambia la revisión de una pregunta de DEMO-001, que es ★★."""
+        ruta = self.base / "data/patrones/essalud/gyo.json"
+        patrones = json.loads(ruta.read_text(encoding="utf-8"))
+        patrones[0]["revision"]["ESS_AA_OBST_001"] = valor
+        ruta.write_text(json.dumps(patrones), encoding="utf-8")
+
+    def test_falla_si_un_patron_repetido_tiene_preguntas_sin_revisar(self):
+        for valor in ("", "distinta: "):
+            self.cambiar_revision(valor)
+            with self.assertRaisesRegex(ValueError, "DEMO-001: falta revisar ESS_AA_OBST_001"):
+                guia.cargar(self.base)
+
+    def test_avisa_si_una_pregunta_pide_otra_cosa(self):
+        self.cambiar_revision("distinta: pide la conducta")
+        salida = io.StringIO()
+        with contextlib.redirect_stdout(salida):
+            guia.main(["--base", str(self.base)])
+        self.assertIn("AVISO DEMO-001 ★★: ESS_AA_OBST_001 pide la conducta", salida.getvalue())
+
 
 if __name__ == "__main__":
     unittest.main()
