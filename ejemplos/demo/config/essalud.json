@@ -1,0 +1,42 @@
+{
+  "fuentes": [
+    {
+      "codigo": "AA",
+      "archivo": "lista_a.json",
+      "nombre": "academia_a"
+    },
+    {
+      "codigo": "AB",
+      "archivo": "lista_b.json",
+      "nombre": "academia_b"
+    }
+  ],
+  "resta_un_anio": {
+    "academia_a": [
+      2019
+    ]
+  },
+  "anio_incierto": {
+    "academia_a": [
+      2023
+    ]
+  },
+  "etiqueta_erronea": [
+    {
+      "fuente": "academia_b",
+      "dice": 2016,
+      "si_otra_dice": 2009,
+      "y_ninguna_dice": [
+        2015,
+        2016,
+        2017
+      ]
+    }
+  ],
+  "notas_anios": [
+    "- **Los años son inventados**, igual que las preguntas. `2023?` muestra un año incierto."
+  ],
+  "estilo_examen": [
+    "1. **Datos de demostración.** Las preguntas se inventaron para probar el programa."
+  ]
+}

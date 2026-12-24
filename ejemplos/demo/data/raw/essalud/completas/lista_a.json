@@ -1,0 +1,38 @@
+[
+  {
+    "seccion": "OBSTETRICIA",
+    "enunciado": "Marta, hipertensa de 36 semanas, presenta útero rígido, sangre oscura y feto con bradicardia. Señale el diagnóstico.",
+    "opciones": [
+      "Desprendimiento prematuro de placenta",
+      "Placenta previa",
+      "Vasa previa",
+      "Cervicitis"
+    ],
+    "anio": "2023",
+    "resp": "A"
+  },
+  {
+    "seccion": "OBSTETRICIA",
+    "enunciado": "Rosa de 33 semanas llega con dolor abdominal fuerte, sangrado oscuro y vientre duro. ¿Qué sospecha usted?",
+    "opciones": [
+      "Desprendimiento prematuro de placenta",
+      "Placenta previa",
+      "Vasa previa",
+      "Cervicitis"
+    ],
+    "anio": "2019",
+    "resp": "A"
+  },
+  {
+    "seccion": "OBSTETRICIA",
+    "enunciado": "Una gestante con placenta que cubre el cuello pregunta cómo nacerá su bebé. ¿Qué le responde?",
+    "opciones": [
+      "Por cesárea",
+      "Por parto vaginal",
+      "Con fórceps",
+      "En casa"
+    ],
+    "anio": "2020",
+    "resp": "A"
+  }
+]

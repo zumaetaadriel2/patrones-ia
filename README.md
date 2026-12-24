@@ -48,17 +48,31 @@ guias/essalud/ginecologia-obstetricia.md
 | --- | --- | --- |
 | `scripts/` | Código | Sí |
 | `config/essalud.ejemplo.json` | Plantilla de reglas por fuente | Sí |
-| `ejemplos/` | Muestra de la guía | Sí |
+| `ejemplos/` | Muestra de la guía y datos inventados | Sí |
+| `tests/` | Pruebas | Sí |
 | `data/`, `guias/`, `config/essalud.json` | Preguntas, patrones y guía completa | No |
 
 ## Uso
 
-Requiere Python 3.9 o superior, sin dependencias externas. Las preguntas no se incluyen porque pertenecen a terceros, así que hacen falta datos propios en `data/raw/`.
+Requiere Python 3.9 o superior, sin dependencias externas. Pruébalo con los [datos inventados](ejemplos/demo/README.md):
 
 ```powershell
-Copy-Item config/essalud.ejemplo.json config/essalud.json
-python scripts/cruzar.py
-python scripts/guia.py
+python scripts/cruzar.py --base ejemplos/demo
+python scripts/guia.py --base ejemplos/demo
+```
+
+Las preguntas reales no se incluyen porque pertenecen a terceros. Para usar datos propios, ponlos en `data/` con la misma estructura de la demo, copia `config/essalud.ejemplo.json` como `config/essalud.json` y ejecuta los mismos comandos sin `--base`.
+
+Para generar un Word de revisión (requiere `pip install python-docx`):
+
+```powershell
+python scripts/word.py --base ejemplos/demo
+```
+
+## Pruebas
+
+```powershell
+python -m unittest discover tests
 ```
 
 ## Aviso
