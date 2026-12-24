@@ -1,0 +1,94 @@
+"""Pruebas con los datos inventados de ejemplos/demo. Uso: python -m unittest discover tests"""
+import contextlib, io, json, pathlib, shutil, sys, tempfile, unittest
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+import cruzar, guia  # noqa: E402
+
+CFG = json.loads((ROOT / "ejemplos/demo/config/essalud.json").read_text(encoding="utf-8"))
+
+
+def ap(fuente, anio):
+    return {"fuente": fuente, "anio": anio}
+
+
+def reg(anios, inciertos=()):
+    return {"anios_ajustados": list(anios), "anios_inciertos": list(inciertos)}
+
+
+class Anios(unittest.TestCase):
+    def test_resta_un_anio_solo_en_los_anios_configurados(self):
+        self.assertEqual(cruzar.resumen([ap("academia_a", 2019)], CFG)["anios_ajustados"], [2018])
+        self.assertEqual(cruzar.resumen([ap("academia_a", 2020)], CFG)["anios_ajustados"], [2020])
+        self.assertEqual(cruzar.resumen([ap("banco_base", 2019)], CFG)["anios_ajustados"], [2019])
+
+    def test_anio_incierto_se_confirma_con_otra_fuente(self):
+        self.assertEqual(cruzar.resumen([ap("academia_a", 2023)], CFG)["anios_inciertos"], [2023])
+        self.assertEqual(cruzar.resumen([ap("academia_a", 2023), ap("banco_base", 2023)], CFG)["anios_inciertos"], [])
+
+    def test_etiqueta_erronea_solo_se_descarta_si_otra_fuente_la_contradice(self):
+        self.assertEqual(cruzar.resumen([ap("academia_b", 2016), ap("banco_base", 2009)], CFG)["anios_ajustados"], [2009])
+        self.assertEqual(cruzar.resumen([ap("academia_b", 2016)], CFG)["anios_ajustados"], [2016])
+
+
+class Conteo(unittest.TestCase):
+    def test_anios_seguidos_cuentan_como_un_examen(self):
+        self.assertEqual(guia.minimo([reg([2016, 2017])])[2], 1)
+        self.assertEqual(guia.minimo([reg([2016]), reg([2018])])[2], 2)
+
+    def test_tres_anios_seguidos_son_al_menos_dos_examenes(self):
+        self.assertEqual(guia.minimo([reg([2016, 2017, 2018])])[2], 2)
+
+    def test_anio_incierto_usa_el_conteo_mas_bajo(self):
+        self.assertEqual(guia.minimo([reg([2011]), reg([2013], [2013])])[2], 1)
+
+    def test_sin_anio(self):
+        ex, inc, n = guia.minimo([reg([])])
+        self.assertEqual((n, guia.lista({"ex": ex, "inc": inc})), (0, "sin año"))
+
+
+class Parecido(unittest.TestCase):
+    def test_ignora_tildes_y_mayusculas(self):
+        self.assertEqual(cruzar.words("ATONÍA Uterina"), cruzar.words("atonia uterina"))
+
+    def test_mismo_enunciado_con_otras_alternativas_no_es_equivalente(self):
+        self.assertFalse(cruzar.es_equivalente((1.0, 0.0, "x")))
+        self.assertTrue(cruzar.es_equivalente((0.7, 0.9, "x")))
+
+
+class Demo(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.base = pathlib.Path(tmp.name) / "demo"
+        shutil.copytree(ROOT / "ejemplos/demo", self.base, ignore=shutil.ignore_patterns("proc", "guias"))
+        with contextlib.redirect_stdout(io.StringIO()):
+            cruzar.main(["--base", str(self.base)])
+
+    def test_une_repetidas_y_separa_las_sueltas(self):
+        datos = json.loads((self.base / "data/proc/apariciones.json").read_text(encoding="utf-8"))
+        self.assertEqual(datos["preguntas"]["ESS_BASE_OBST_001"]["anios_ajustados"], [2018])
+        self.assertEqual(datos["preguntas"]["ESS_BASE_OBST_002"]["anios_ajustados"], [2009])
+        self.assertEqual(datos["preguntas"]["ESS_BASE_OBST_003"]["anios_ajustados"], [2012, 2018])
+        self.assertEqual([s["rid"] for s in datos["sueltas"]], ["ESS_AA_OBST_003"])
+
+    def test_genera_la_guia(self):
+        with contextlib.redirect_stdout(io.StringIO()):
+            guia.main(["--base", str(self.base)])
+        texto = (self.base / "guias/essalud/ginecologia-obstetricia.md").read_text(encoding="utf-8")
+        self.assertIn("**5 patrones** sacados de 5 de las 6 preguntas", texto)
+        self.assertIn("Desprendimiento prematuro de placenta** ★★ · DEMO-001", texto)
+        self.assertIn("Placenta previa** ★ 🤖 · DEMO-002", texto)
+        self.assertIn("Evidencia: 2018, 2023?", texto)
+
+    def test_falla_si_un_id_no_existe(self):
+        ruta = self.base / "data/patrones/essalud/gyo.json"
+        patrones = json.loads(ruta.read_text(encoding="utf-8"))
+        patrones[0]["preguntas"].append("ESS_NO_EXISTE_001")
+        ruta.write_text(json.dumps(patrones), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "ESS_NO_EXISTE_001"):
+            guia.cargar(self.base)
+
+
+if __name__ == "__main__":
+    unittest.main()

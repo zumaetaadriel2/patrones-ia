@@ -1,0 +1,24 @@
+[
+  {
+    "seccion": "OBSTETRICIA",
+    "enunciado": "Tras un parto gemelar el útero de Carla sigue blando y sangra mucho. ¿Cuál es la causa más probable?",
+    "opciones": [
+      "Atonía uterina",
+      "Laceración cervical",
+      "Coagulopatía",
+      "Inversión uterina"
+    ],
+    "origen": "DEMO 2016"
+  },
+  {
+    "seccion": "OBSTETRICIA",
+    "enunciado": "Elena tiene 35 semanas, presión muy alta y ve luces. ¿Qué medicamento previene la convulsión?",
+    "opciones": [
+      "Sulfato de magnesio",
+      "Paracetamol",
+      "Oxitocina",
+      "Hierro oral"
+    ],
+    "origen": "DEMO 2012 y 2018"
+  }
+]

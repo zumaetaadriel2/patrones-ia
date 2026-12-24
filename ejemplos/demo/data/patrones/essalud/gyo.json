@@ -1,0 +1,58 @@
+[
+  {
+    "id": "DEMO-001",
+    "tema": "Hemorragias",
+    "pistas": "Dolor + sangrado oscuro + útero duro",
+    "respuesta": "Desprendimiento prematuro de placenta",
+    "distincion": "La placenta previa sangra rojo brillante y sin dolor",
+    "alerta": null,
+    "preguntas": [
+      "ESS_BASE_OBST_001",
+      "ESS_AA_OBST_001"
+    ]
+  },
+  {
+    "id": "DEMO-002",
+    "tema": "Hemorragias",
+    "pistas": "Sangrado rojo brillante + sin dolor",
+    "respuesta": "Placenta previa",
+    "distincion": null,
+    "alerta": null,
+    "preguntas": [
+      "ESS_BASE_OBST_004"
+    ]
+  },
+  {
+    "id": "DEMO-003",
+    "tema": "Hemorragias",
+    "pistas": "Placenta que cubre el cuello + vía del parto",
+    "respuesta": "Cesárea",
+    "distincion": null,
+    "alerta": "Ejemplo de pregunta sin clave en el banco.",
+    "preguntas": [
+      "ESS_AA_OBST_003"
+    ]
+  },
+  {
+    "id": "DEMO-004",
+    "tema": "Hemorragias",
+    "pistas": "Útero blando + sangrado tras el parto",
+    "respuesta": "Atonía uterina",
+    "distincion": null,
+    "alerta": null,
+    "preguntas": [
+      "ESS_BASE_OBST_002"
+    ]
+  },
+  {
+    "id": "DEMO-005",
+    "tema": "Hipertensión",
+    "pistas": "Presión muy alta + síntomas visuales + prevenir convulsión",
+    "respuesta": "Sulfato de magnesio",
+    "distincion": null,
+    "alerta": null,
+    "preguntas": [
+      "ESS_BASE_OBST_003"
+    ]
+  }
+]
