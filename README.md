@@ -16,6 +16,7 @@ Las preguntas de años anteriores circulan en varias recopilaciones que se repit
 
 - **Cruza las fuentes** y detecta la misma pregunta con otra redacción, comparando enunciado y alternativas (índice de Jaccard).
 - **Evita contar dos veces** el mismo examen cuando las fuentes difieren en el año, y calcula un mínimo de exámenes por patrón.
+- **Cuenta solo la evidencia válida**: una pregunta cuenta si, sabiendo solo «pista → respuesta», se acierta entre sus opciones. La guía no se genera si a un patrón repetido le falta esa revisión.
 - **Mantiene la trazabilidad**: cada patrón cita los ID de sus preguntas, y el generador falla si un ID no existe.
 - **Marca lo dudoso**: claves contradictorias, años inciertos y claves resueltas con IA.
 
@@ -26,9 +27,9 @@ Piloto con el examen de internado de EsSalud, en Ginecología y Obstetricia:
 | | |
 | --- | ---: |
 | Preguntas analizadas | 474 |
-| Patrones | 232 |
-| Patrones vistos en 2 exámenes o más | 86 |
-| Patrones con clave por revisar | 20 |
+| Patrones | 239 |
+| Patrones vistos en 2 exámenes o más | 72 |
+| Patrones con clave por revisar | 24 |
 
 Los patrones se redactaron con ayuda de IA (Claude) y están en revisión.
 
@@ -68,6 +69,8 @@ Para generar un Word de revisión (requiere `pip install python-docx`):
 ```powershell
 python scripts/word.py --base ejemplos/demo
 ```
+
+Con `--salida ARCHIVO` se guarda con otro nombre, para no pisar un Word que ya tenga anotaciones.
 
 ## Pruebas
 

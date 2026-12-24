@@ -9,7 +9,11 @@
     "preguntas": [
       "ESS_BASE_OBST_001",
       "ESS_AA_OBST_001"
-    ]
+    ],
+    "revision": {
+      "ESS_BASE_OBST_001": "igual",
+      "ESS_AA_OBST_001": "igual"
+    }
   },
   {
     "id": "DEMO-002",
@@ -53,6 +57,9 @@
     "alerta": null,
     "preguntas": [
       "ESS_BASE_OBST_003"
-    ]
+    ],
+    "revision": {
+      "ESS_BASE_OBST_003": "igual"
+    }
   }
 ]

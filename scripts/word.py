@@ -1,6 +1,7 @@
 """Genera un Word para que otra persona revise los patrones y anote correcciones.
 
-Uso: python scripts/word.py [--base CARPETA]   ->  guias/essalud/revision-ginecologia-obstetricia.docx
+Uso: python scripts/word.py [--base CARPETA] [--salida ARCHIVO]
+Sin --salida escribe guias/essalud/revision-ginecologia-obstetricia.docx.
 Requiere python-docx (pip install python-docx).
 """
 import argparse, itertools, pathlib, re
@@ -40,6 +41,7 @@ def texto(parrafo, contenido, **fmt):
 
 def limpio(s):
     """Cambia los ID de pregunta, que no le sirven a quien revisa, por «una pregunta» y «otra»."""
+    s = re.sub(r" \(`[^`]*`\)", "", s)
     nombres = iter(("una pregunta", "otra"))
     s = re.sub(r"`[^`]*`", lambda m: next(nombres, "otra"), s)
     return s[:1].upper() + s[1:]
@@ -167,9 +169,11 @@ def documento(patrones, cfg):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description="Genera el Word de revisión.")
     ap.add_argument("--base", type=pathlib.Path, default=ROOT)
-    base = ap.parse_args().base
+    ap.add_argument("--salida", type=pathlib.Path, help="otro archivo, para no pisar uno con anotaciones")
+    args = ap.parse_args()
+    base = args.base
     patrones, _, cfg = cargar(base)
-    salida = base / "guias/essalud/revision-ginecologia-obstetricia.docx"
+    salida = args.salida or base / "guias/essalud/revision-ginecologia-obstetricia.docx"
     salida.parent.mkdir(parents=True, exist_ok=True)
     documento(patrones, cfg).save(salida)
     print(f"{len(patrones)} patrones -> {salida}")
