@@ -1,0 +1,20 @@
+# Datos de terceros y derivados: nunca se suben
+data/
+
+# Contenido del producto: solo se publica la muestra de ejemplos/
+guias/
+
+# Reglas propias de cada fuente (usa config/essalud.ejemplo.json)
+config/essalud.json
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Entorno y sistema
+.env
+.env.*
+.claude/
+.vscode/
+Thumbs.db
