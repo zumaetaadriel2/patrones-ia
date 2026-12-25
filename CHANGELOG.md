@@ -7,9 +7,11 @@ Este archivo sigue el formato de [Keep a Changelog](https://keepachangelog.com/e
 ### Added
 
 - Pediatría (268 patrones).
+- Hoja de Word solo con las fijas: los patrones que cayeron en 2 exámenes o más.
 
 ### Changed
 
+- La app empieza por las fijas; el resto se elige con «Todos los patrones».
 - La guía distingue las preguntas sin patrón de las que ya están en un patrón de otra especialidad.
 
 ### Fixed

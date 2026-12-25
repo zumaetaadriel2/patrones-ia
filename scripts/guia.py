@@ -45,6 +45,11 @@ def nivel(p):
     return "★★★" if p["n"] >= 4 else "★★" if p["n"] >= 2 else "★"
 
 
+def fijas(patrones):
+    """Los que cayeron en 2 exámenes o más, primero los más repetidos."""
+    return sorted((p for p in patrones if p["n"] >= 2), key=lambda p: -p["n"])
+
+
 def revisar(p):
     """Errores de revisión: un patrón repetido exige haber comparado cada enunciado con lo que dice el patrón."""
     if p["n"] < 2:

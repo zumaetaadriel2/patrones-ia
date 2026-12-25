@@ -31,7 +31,7 @@ Piloto con el examen de internado de EsSalud:
 | --- | ---: | ---: | ---: |
 | Preguntas de la especialidad | 474 | 418 | 353 |
 | Patrones | 239 | 295 | 268 |
-| Patrones vistos en 2 exámenes o más | 70 | 58 | 41 |
+| Fijas (vistos en 2 exámenes o más) | 70 | 58 | 41 |
 | Patrones con clave por revisar | 19 | 35 | 37 |
 | Patrones con nota «Guía actual» | 16 | 8 | 11 |
 
@@ -85,6 +85,7 @@ python scripts/app.py --base ejemplos/demo
 Crea `ejemplos/demo/guias/essalud/app/index.html`, que se abre con doble clic y funciona sin internet:
 
 - **Estudiar**: muestra las pistas y luego la respuesta. Lo que se falla vuelve en la misma sesión, y lo que se sabe, a los 1, 3, 7, 14 y 30 días.
+- **Empezar por las fijas**: de entrada solo salen los patrones que cayeron en 2 exámenes o más. El resto se elige con «Todos los patrones».
 - **Elegir especialidad**: una o todas a la vez, con el avance de cada una.
 - **Buscar**: por pista, enfermedad o código, sin importar tildes.
 - **Revisar**: marca cada patrón como correcto o por corregir, y copia el resultado para enviarlo.
@@ -100,6 +101,14 @@ python scripts/word.py ginecologia-obstetricia --base ejemplos/demo
 ```
 
 No reemplaza un Word que ya existe, porque puede tener anotaciones. Con `--salida ARCHIVO` se guarda con otro nombre.
+
+### Hoja de fijas
+
+```powershell
+python scripts/word.py fijas --base ejemplos/demo
+```
+
+Crea un Word corto con los patrones que cayeron en 2 exámenes o más, primero los más repetidos.
 
 ## Pruebas
 
