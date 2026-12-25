@@ -143,9 +143,14 @@ Crea un Word corto con los patrones que cayeron en 2 exámenes o más, primero l
 python scripts/anki.py --base ejemplos/demo
 ```
 
-Crea `anki-essalud.csv` en la carpeta `guias/essalud`, separado por punto y coma y sin encabezado: la primera columna es la pregunta y la segunda, la respuesta con su retroalimentación. Las preguntas y las pepas se leen de `data/anki/essalud.json`; si falta una, la pregunta se arma con la fórmula. El formato está explicado al inicio de `scripts/anki.py`.
+Crea en la carpeta `guias/essalud`:
 
-En Anki: **Archivo › Importar**, tipo de nota **Básico**, separador **punto y coma** y **Permitir HTML** activado.
+- `anki-essalud.csv`: todas las tarjetas. Al importarlo, Anki crea un mazo por curso, como `EsSalud::Cardiología`.
+- `anki-por-curso/`: un archivo por curso, sin encabezado y con dos columnas separadas por punto y coma: la pregunta, y la respuesta con su retroalimentación.
+
+Las preguntas y las pepas se leen de `data/anki/essalud.json`; si falta una, la pregunta se arma con la fórmula. El formato está explicado al inicio de `scripts/anki.py`.
+
+En Anki: **Archivo › Importar** y tipo de nota **Básico**. Con los archivos por curso, elige también el mazo.
 
 ## Pruebas
 
