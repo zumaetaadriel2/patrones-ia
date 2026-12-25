@@ -10,6 +10,7 @@ Este archivo sigue el formato de [Keep a Changelog](https://keepachangelog.com/e
 - Las demás especialidades del examen: 14 áreas nuevas y 892 patrones.
 - Las preguntas de Ginecología que faltaban (73 patrones más). En total son 17 áreas, 1767 patrones y 301 fijas, y ninguna pregunta queda sin patrón.
 - App: repaso de las tarjetas falladas, y estudio por área o por tema con un toque.
+- App, «Mi avance»: fecha del examen con meta diaria, historial de simulacros con las áreas por reforzar, y copia del avance para guardarla, enviarla o recuperarla en otro equipo. Al recuperar, queda lo más reciente de cada tarjeta.
 - App, «Practicar»: exámenes por año y simulacros con o sin tiempo, por tipo (mezcla, típico o atípico), con tarjetas nuevas, al azar o ya vistas, y filtros por área, tema y año. Incluye la búsqueda, y permite practicar lo encontrado.
 - Una guía puede reunir varias especialidades pequeñas (`incluye` en la configuración).
 - Hoja de Word solo con las fijas: los patrones que cayeron en 2 exámenes o más.
