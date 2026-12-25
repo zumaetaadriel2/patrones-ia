@@ -1,8 +1,9 @@
-"""Genera un Word para que otra persona revise los patrones y anote correcciones.
+"""Genera un Word para que otra persona revise los patrones, o una hoja corta con las fijas.
 
-Uso: python scripts/word.py ESPECIALIDAD [--base CARPETA] [--salida ARCHIVO]
+Uso: python scripts/word.py ESPECIALIDAD [--base CARPETA] [--salida ARCHIVO]   (revisión)
+     python scripts/word.py fijas [--base CARPETA] [--salida ARCHIVO]          (hoja para estudiar)
 ESPECIALIDAD es el campo `salida` de config/essalud.json, por ejemplo cirugia.
-Sin --salida escribe guias/essalud/revision-<especialidad>.docx. No reemplaza un archivo que ya existe.
+Sin --salida escribe guias/essalud/revision-<especialidad>.docx o fijas.docx. No reemplaza un archivo que ya existe.
 Requiere python-docx (pip install python-docx).
 """
 import argparse, itertools, pathlib, re
@@ -13,10 +14,11 @@ from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Cm, Pt, RGBColor
 
-from guia import ROOT, cargar, limpio, lista, nivel
+from guia import ROOT, cargar, fijas, limpio, lista, nivel
 
 AZUL, GRIS, ROJO = RGBColor(0x1F, 0x3A, 0x5F), RGBColor(0x59, 0x59, 0x59), RGBColor(0x9C, 0x2A, 0x00)
 ANCHOS = [Cm(1.9), Cm(9.6), Cm(2.3), Cm(4.2)]
+ANCHOS_FIJAS = [Cm(7.4), Cm(7.6), Cm(3)]
 
 
 def sombra(celda, color):
@@ -53,13 +55,28 @@ def campo(parrafo, codigo):
         r._r.append(e)
 
 
-def tabla(doc, patrones):
-    t = doc.add_table(rows=1, cols=4, style="Table Grid")
+def nueva_tabla(doc, titulos):
+    t = doc.add_table(rows=1, cols=len(titulos), style="Table Grid")
     t.alignment, t.autofit = WD_TABLE_ALIGNMENT.CENTER, False
-    for c, titulo in zip(t.rows[0].cells, ("Código", "Pistas → Pensar en", "Cayó", "Revisión")):
+    for c, titulo in zip(t.rows[0].cells, titulos):
         texto(c.paragraphs[0], titulo, bold=True, size=10, color=RGBColor(255, 255, 255))
         sombra(c, "1F3A5F")
     marcar_fila(t.rows[0], "w:tblHeader")
+    return t
+
+
+def ajustar(t, anchos):
+    for fila in t.rows:
+        for celda, ancho in zip(fila.cells, anchos):
+            celda.width = ancho
+            for q in celda.paragraphs:
+                q.paragraph_format.space_after = Pt(2)
+    for col, ancho in zip(t.columns, anchos):
+        col.width = ancho
+
+
+def tabla(doc, patrones):
+    t = nueva_tabla(doc, ("Código", "Pistas → Pensar en", "Cayó", "Revisión"))
     for p in patrones:
         fila = t.add_row()
         marcar_fila(fila, "w:cantSplit")
@@ -85,19 +102,13 @@ def tabla(doc, patrones):
         texto(c.add_paragraph(), lista(p), size=9, color=GRIS)
         texto(d.paragraphs[0], "☐ Bien   ☐ Corregir", size=9)
         texto(d.add_paragraph(), " ", size=10)
-    for fila in t.rows:
-        for celda, ancho in zip(fila.cells, ANCHOS):
-            celda.width = ancho
-            for q in celda.paragraphs:
-                q.paragraph_format.space_after = Pt(2)
-    for col, ancho in zip(t.columns, ANCHOS):
-        col.width = ancho
+    ajustar(t, ANCHOS)
 
 
-def documento(esp):
-    patrones, nombre_esp = esp["patrones"], esp["nombre"]
+def documento_vacio(titulo):
+    """Documento con la página, los estilos y el pie ya puestos."""
     doc = Document()
-    doc.core_properties.title = f"Patrones EsSalud: {nombre_esp}"
+    doc.core_properties.title = titulo
     doc.core_properties.author, doc.core_properties.language = "", "es-PE"
     s = doc.sections[0]
     s.page_width, s.page_height = Cm(21), Cm(29.7)
@@ -117,12 +128,46 @@ def documento(esp):
     idioma.set(qn("w:val"), "es-PE")
     doc.styles["Normal"].element.get_or_add_rPr().append(idioma)
     pie = s.footer.paragraphs[0]
-    texto(pie, f"Patrones EsSalud: {nombre_esp}  ·  Página ", size=9, color=GRIS)
+    texto(pie, f"{titulo}  ·  Página ", size=9, color=GRIS)
     campo(pie, "PAGE")
+    doc.add_paragraph(titulo, style="Title")
+    return doc
 
+
+def hoja_fijas(especialidades):
+    """Hoja corta para estudiar: solo lo que se repitió, sin columna de revisión."""
+    grupos = [(e["nombre"], fijas(e["patrones"])) for e in especialidades]
+    doc = documento_vacio("Las fijas de EsSalud")
+    doc.add_paragraph(f"{sum(len(g) for _, g in grupos)} patrones que cayeron en 2 exámenes o más, de "
+                      f"{sum(len(e['patrones']) for e in especialidades)}. En cada especialidad van primero los más repetidos. "
+                      "Que se hayan repetido no asegura que vuelvan a caer.")
+    doc.add_paragraph("Las claves vienen de academias; ninguna es oficial. «IA» indica que ninguna academia traía la clave.")
+    for nombre, grupo in grupos:
+        if not grupo:
+            continue
+        doc.add_heading(f"{nombre} ({len(grupo)})", 1)
+        t = nueva_tabla(doc, ("Pistas", "Pensar en", "Cayó"))
+        for p in grupo:
+            fila = t.add_row()
+            marcar_fila(fila, "w:cantSplit")
+            a, b, c = fila.cells
+            texto(a.paragraphs[0], p["pistas"])
+            texto(b.paragraphs[0], p["respuesta"], bold=True, color=AZUL)
+            if p["alerta"]:
+                texto(b.add_paragraph(), "Clave dudosa: " + limpio(p["alerta"]), size=10, color=ROJO)
+            if p.get("guia"):
+                texto(b.add_paragraph(), "Guía actual: " + p["guia"], size=10, color=GRIS)
+            texto(c.paragraphs[0], lista(p), size=9, color=GRIS)
+            texto(c.add_paragraph(), p["id"] + (" · IA" if p["ia"] else ""), size=9, color=GRIS)
+        ajustar(t, ANCHOS_FIJAS)
+    return doc
+
+
+def documento(esp):
+    patrones = esp["patrones"]
+    doc = documento_vacio(f"Patrones EsSalud: {esp['nombre']}")
     dudosos = [p for p in patrones if p["alerta"] or p["ia"]]
     top = sorted((p for p in patrones if nivel(p) == "★★★"), key=lambda p: -p["n"])
-    doc.add_paragraph(f"Patrones EsSalud: {nombre_esp}", style="Title")
     doc.add_paragraph(f"{len(patrones)} patrones del tipo «pistas → pensar en tal respuesta», sacados de exámenes anteriores. "
                       "Necesitan una revisión médica antes de estudiarlos.")
     doc.add_heading("Cómo revisar", 1)
@@ -167,18 +212,19 @@ def documento(esp):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description="Genera el Word de revisión.")
-    ap.add_argument("especialidad", help="campo `salida` de la configuración, por ejemplo cirugia")
+    ap.add_argument("especialidad", help="`fijas`, o el campo `salida` de la configuración, por ejemplo cirugia")
     ap.add_argument("--base", type=pathlib.Path, default=ROOT)
     ap.add_argument("--salida", type=pathlib.Path, help="otro archivo, para no pisar uno con anotaciones")
     args = ap.parse_args()
     base = args.base
     especialidades = {e["salida"]: e for e in cargar(base)[0]}
-    if args.especialidad not in especialidades:
-        ap.error("especialidades disponibles: " + ", ".join(especialidades))
-    esp = especialidades[args.especialidad]
-    salida = args.salida or base / f"guias/essalud/revision-{esp['salida']}.docx"
+    if args.especialidad not in ("fijas", *especialidades):
+        ap.error("opciones: fijas, " + ", ".join(especialidades))
+    es_hoja = args.especialidad == "fijas"
+    salida = args.salida or base / f"guias/essalud/{'fijas' if es_hoja else 'revision-' + args.especialidad}.docx"
     if salida.exists():
         ap.error(f"{salida} ya existe y puede tener anotaciones: usa --salida con otro nombre")
     salida.parent.mkdir(parents=True, exist_ok=True)
-    documento(esp).save(salida)
-    print(f"{len(esp['patrones'])} patrones -> {salida}")
+    doc = hoja_fijas(especialidades.values()) if es_hoja else documento(especialidades[args.especialidad])
+    doc.save(salida)
+    print(f"{args.especialidad} -> {salida}")

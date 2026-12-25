@@ -115,6 +115,13 @@ class Demo(unittest.TestCase):
         self.assertIsNone(patrones["DEMO-001"]["guia"])
         self.assertEqual(patrones["DEMO-101"]["esp"], "Cirugía")
 
+    def test_las_fijas_son_las_que_cayeron_en_dos_examenes_o_mas(self):
+        patrones = guia.cargar(self.base)[0][0]["patrones"]
+        fijas = guia.fijas(patrones)
+        self.assertEqual({p["id"] for p in fijas}, {p["id"] for p in patrones if p["n"] >= 2})
+        self.assertIn("DEMO-001", {p["id"] for p in fijas})
+        self.assertNotIn("DEMO-002", {p["id"] for p in fijas})
+
     def test_la_clave_de_una_pregunta_suelta_no_es_de_ia(self):
         patrones = {p["id"]: p for e in guia.cargar(self.base)[0] for p in e["patrones"]}
         self.assertFalse(patrones["DEMO-003"]["ia"])  # solo tiene una suelta, con clave de su fuente
