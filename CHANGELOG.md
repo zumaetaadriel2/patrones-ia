@@ -7,18 +7,24 @@ Este archivo sigue el formato de [Keep a Changelog](https://keepachangelog.com/e
 ### Added
 
 - Pediatría (268 patrones).
-- Las demás especialidades del examen: 14 áreas nuevas y 892 patrones. En total son 17 áreas, 1694 patrones y 301 fijas.
+- Las demás especialidades del examen: 14 áreas nuevas y 892 patrones.
+- Las preguntas de Ginecología que faltaban (73 patrones más). En total son 17 áreas, 1767 patrones y 301 fijas, y ninguna pregunta queda sin patrón.
+- App: repaso de las tarjetas falladas, y estudio por área o por tema con un toque.
 - Una guía puede reunir varias especialidades pequeñas (`incluye` en la configuración).
 - Hoja de Word solo con las fijas: los patrones que cayeron en 2 exámenes o más.
 
 ### Changed
 
-- La app empieza por las fijas; el resto se elige con «Todos los patrones».
+- App más sencilla: se abre en «Hoy», con un solo botón para empezar. Salen primero los repasos, luego las fijas y después el resto.
+- App: los botones de respuesta quedan fijos abajo; los años, el código y «Corregir» pasan a «Ver detalles».
+- App: «atrás» en el teléfono vuelve a la pantalla anterior.
+- La búsqueda muestra hasta 50 patrones a la vez.
 - La guía distingue las preguntas sin patrón de las que ya están en un patrón de otra especialidad.
 
 ### Fixed
 
 - Un patrón ya no dice «clave resuelta con IA» si una pregunta suelta traía la clave de su fuente.
+- Las notas ya no cambian «pH» por «PH».
 
 ## [0.1.0] - 2026-12-24
 
