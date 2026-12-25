@@ -137,6 +137,16 @@ python scripts/word.py fijas --base ejemplos/demo
 
 Crea un Word corto con los patrones que cayeron en 2 exámenes o más, primero los más repetidos.
 
+### Tarjetas de Anki
+
+```powershell
+python scripts/anki.py --base ejemplos/demo
+```
+
+Crea `anki-essalud.csv` en la carpeta `guias/essalud`, separado por punto y coma y sin encabezado: la primera columna es la pregunta y la segunda, la respuesta con su retroalimentación. Las preguntas y las pepas se leen de `data/anki/essalud.json`; si falta una, la pregunta se arma con la fórmula. El formato está explicado al inicio de `scripts/anki.py`.
+
+En Anki: **Archivo › Importar**, tipo de nota **Básico**, separador **punto y coma** y **Permitir HTML** activado.
+
 ## Pruebas
 
 ```powershell

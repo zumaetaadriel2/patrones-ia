@@ -4,6 +4,10 @@ Este archivo sigue el formato de [Keep a Changelog](https://keepachangelog.com/e
 
 ## [Unreleased]
 
+### Added
+
+- Exportación a Anki: un CSV con todos los patrones como pregunta y respuesta, con la pepa, la trampa y los avisos de cada clave. Primero salen los que más se repiten.
+
 ## [0.2.0] - 2026-12-25
 
 EsSalud completo: las 17 áreas del examen y una app para practicar con el avance guardado en la nube.
