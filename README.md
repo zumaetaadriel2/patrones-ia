@@ -23,6 +23,8 @@ Las preguntas de años anteriores circulan en varias recopilaciones que se repit
 
 ## Estado
 
+Versión actual: **0.1.0** ([cambios](CHANGELOG.md)).
+
 Piloto con el examen de internado de EsSalud:
 
 | | Ginecología y Obstetricia | Cirugía |
