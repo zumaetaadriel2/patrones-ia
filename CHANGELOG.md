@@ -4,6 +4,10 @@ Este archivo sigue el formato de [Keep a Changelog](https://keepachangelog.com/e
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-25
+
+Tarjetas de Anki por curso y sesiones de estudio que avanzan y se pueden continuar.
+
 ### Added
 
 - Exportación a Anki, con un mazo por curso: todos los patrones como pregunta y respuesta, con la pepa, la trampa y los avisos de cada clave. Primero salen los que más se repiten.
@@ -63,6 +67,7 @@ Primera versión: piloto con el examen de internado de EsSalud.
 
 Las preguntas, los patrones reales y las guías completas no se incluyen en el repositorio.
 
-[Unreleased]: https://github.com/zumaetaadriel2/patrones-ia/compare/v0.2.0...develop
+[Unreleased]: https://github.com/zumaetaadriel2/patrones-ia/compare/v0.3.0...develop
+[0.3.0]: https://github.com/zumaetaadriel2/patrones-ia/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/zumaetaadriel2/patrones-ia/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/zumaetaadriel2/patrones-ia/releases/tag/v0.1.0
