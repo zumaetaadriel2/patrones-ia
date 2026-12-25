@@ -4,6 +4,10 @@ Este archivo sigue el formato de [Keep a Changelog](https://keepachangelog.com/e
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-25
+
+EsSalud completo: las 17 áreas del examen y una app para practicar con el avance guardado en la nube.
+
 ### Added
 
 - Pediatría (268 patrones).
@@ -49,5 +53,6 @@ Primera versión: piloto con el examen de internado de EsSalud.
 
 Las preguntas, los patrones reales y las guías completas no se incluyen en el repositorio.
 
-[Unreleased]: https://github.com/zumaetaadriel2/patrones-ia/compare/v0.1.0...develop
+[Unreleased]: https://github.com/zumaetaadriel2/patrones-ia/compare/v0.2.0...develop
+[0.2.0]: https://github.com/zumaetaadriel2/patrones-ia/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/zumaetaadriel2/patrones-ia/releases/tag/v0.1.0
