@@ -1,0 +1,9 @@
+{
+  "name": "patrones-essalud",
+  "main": "./worker.js",
+  "compatibility_date": "2026-01-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  // Sin «id»: Wrangler crea el almacenamiento en el primer despliegue y lo anota aquí.
+  "kv_namespaces": [{ "binding": "AVANCE" }]
+}

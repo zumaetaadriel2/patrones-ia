@@ -98,7 +98,7 @@ python scripts/app.py --base ejemplos/demo
 Crea `ejemplos/demo/guias/essalud/app/index.html`, que se abre con doble clic y funciona sin internet:
 
 - **Hoy**: un botón para empezar una sesión de hasta 20 tarjetas. Primero salen las que toca repasar y después las nuevas, empezando por las fijas (cayeron en 2 exámenes o más).
-- **Tarjeta**: muestra las pistas y luego la respuesta. Lo que se falla vuelve en la misma sesión, y lo que se sabe, a los 1, 3, 7, 14 y 30 días.
+- **Tarjeta**: muestra la fórmula (las pistas) y, al tocar, la respuesta y la trampa (con qué se confunde). Lo que se falla vuelve en la misma sesión, y lo que se sabe, a los 1, 3, 7, 14 y 30 días.
 - **Las que fallé**: se repasan aparte, hasta saberlas otro día.
 - **Áreas**: el avance de cada área y de cada tema; al tocar uno, se estudia solo ese. Se puede ver solo las fijas o todos los patrones.
 - **Mi avance** (desde Hoy): fecha del examen con las tarjetas nuevas que tocan por día, historial de simulacros con las áreas por reforzar, y copia del avance.
@@ -107,7 +107,17 @@ Crea `ejemplos/demo/guias/essalud/app/index.html`, que se abre con doble clic y 
 - **Practicar › Buscar**: por pista, enfermedad o código, sin importar tildes, y practicar lo encontrado.
 - **Revisar** (desde Hoy): marca cada patrón como correcto o por corregir, y copia el resultado para enviarlo.
 
-El avance se guarda solo en ese navegador. La página no incluye las preguntas ni sus fuentes.
+Abierta como archivo, el avance se guarda solo en ese navegador. La página no incluye las preguntas ni sus fuentes.
+
+### Publicarla con guardado automático
+
+El mismo comando copia `app/worker.js` junto a la app. Ese Worker de Cloudflare entrega la página y guarda el avance de cada persona en Workers KV, para seguir en cualquier equipo.
+
+1. Copia `app/wrangler.ejemplo.jsonc` como `wrangler.jsonc` en la carpeta que contiene `worker.js`.
+2. Desde esa carpeta, ejecuta `npx wrangler deploy`. El almacenamiento se crea solo la primera vez.
+3. Protege el Worker con Cloudflare Access. El correo con que se entra identifica el avance; sin Access, la app funciona, pero no guarda en la nube.
+
+Cada navegador conserva su copia. Al sincronizar se juntan las dos y queda lo más reciente de cada tarjeta.
 
 ### Word de revisión
 

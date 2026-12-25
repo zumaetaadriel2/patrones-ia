@@ -45,15 +45,14 @@ label { display: block; font-weight: 600; margin: 1rem 0 .3rem; }
 .dos { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin-top: 1rem; }
 .fila { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
 .hoja { background: var(--hoja); border: 1px solid var(--linea); border-radius: .9rem; padding: 1.1rem; margin: .9rem 0; }
-.pistas { list-style: none; margin: .75rem 0 0; padding: 0; font-size: 1.2rem; line-height: 1.35; }
-.pistas li { display: grid; grid-template-columns: 1.5rem 1fr; padding: .3rem 0; }
-.pistas li::before { content: "+"; color: var(--suave); }
-.pistas li:first-child::before { content: ""; }
-.respuesta { display: grid; grid-template-columns: 1.5rem 1fr; margin: .9rem 0 0; padding-top: .9rem; border-top: 1px solid var(--linea); font-size: 1.3rem; line-height: 1.3; font-weight: 700; color: var(--marca); }
-.respuesta::before { content: "→"; }
+.rotulo { display: block; margin-bottom: .2rem; font-size: .8rem; line-height: 1.4; font-weight: 700; letter-spacing: .04em; color: var(--marca); }
+.formula { margin: 0; font-size: 1.2rem; line-height: 1.4; }
+.respuesta { margin: .9rem 0 0; padding-top: .9rem; border-top: 1px solid var(--linea); font-size: 1.3rem; line-height: 1.3; font-weight: 700; }
+.trampa { margin: .9rem 0; }
+.trampa .rotulo { color: var(--mal); }
 .aviso { background: var(--aviso-fondo); color: var(--aviso); border-radius: .6rem; padding: .6rem .8rem; font-size: .95rem; }
 .guia { background: var(--marca-suave); border-radius: .6rem; padding: .6rem .8rem; font-size: .95rem; }
-.lista .pistas, .lista .respuesta { font-size: 1.05rem; }
+.lista .formula, .lista .respuesta { font-size: 1.05rem; }
 details { margin: .5rem 0; }
 summary { cursor: pointer; color: var(--marca); font-weight: 600; padding: .6rem 0; }
 .numero { font-size: 1.35rem; font-weight: 700; margin: 0; }
@@ -122,8 +121,8 @@ let estado = { cajas: {}, revision: {}, simulacros: [] };
 try { estado = { ...estado, ...JSON.parse(localStorage.getItem(clave) || "{}") }; } catch { guarda = false; }
 function guardar() {
   try { localStorage.setItem(clave, JSON.stringify(estado)); } catch { guarda = false; }
+  programarNube();
 }
-guardar();
 navigator.storage?.persist?.().catch(() => {}); // pide que el navegador no borre el avance por falta de espacio
 const hoy = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5);
 
@@ -146,11 +145,12 @@ function pintar(...hijos) {
   window.scrollTo(0, 0);
 }
 const lugar = (p) => (especialidades.length > 1 ? `${p.esp} · ${p.tema}` : p.tema);
-const pistas = (p) => h("ul", { class: "pistas" }, p.pistas.split(" + ").map((x) => h("li", {}, h("span", {}, x))));
+const rotulo = (texto) => h("span", { class: "rotulo" }, texto);
+const pistas = (p) => h("p", { class: "formula" }, rotulo("FÓRMULA"), p.pistas);
 const veces = (p) => (p.n > 1 ? `Cayó en ${p.n} exámenes` : p.n ? "Cayó en 1 examen" : "Sin examen confirmado");
 const solucion = (p, alCorregir) => [
-  h("p", { class: "respuesta" }, h("span", {}, p.respuesta)),
-  p.distincion && h("p", {}, h("strong", {}, "No confundir: "), p.distincion),
+  h("p", { class: "respuesta" }, rotulo("RESPUESTA"), p.respuesta),
+  p.distincion && h("p", { class: "trampa" }, rotulo("TRAMPA"), p.distincion),
   p.alerta && h("p", { class: "aviso" }, h("strong", {}, "Clave dudosa: "), p.alerta),
   p.guia && h("p", { class: "guia" }, h("strong", {}, "Guía actual: "), p.guia, h("span", { class: "suave" }, " En el examen, responde según la clave.")),
   h("p", { class: "suave" }, veces(p), p.ia && " · Clave resuelta con IA"),
@@ -243,10 +243,10 @@ function meta() {
   if (!sinVer(lista) && !van) return h("p", {}, falta, "Ya viste todas las tarjetas.");
   return h("p", {}, falta, `Para ver ${conFijas ? "todas las fijas" : "todo"} a tiempo: ${cuantas(Math.ceil((sinVer(lista) + van) / dias), "nueva", "nuevas")} al día. Hoy llevas ${van}.`);
 }
-const faltaCopia = () => Object.keys(estado.cajas).length >= POR_SESION && !(hoy() - estado.copia < 14);
-const ultimoDia = (c) => Math.max(c.visto ?? 0, c.fallo ?? 0);
+const faltaCopia = () => !(hoy() - estado.nube < 14) && Object.keys(estado.cajas).length >= POR_SESION && !(hoy() - estado.copia < 14);
+const momento = (c) => c.t ?? Math.max(c.visto ?? 0, c.fallo ?? 0) * 864e5; // `t` falta en lo guardado por versiones anteriores
 const cajaValida = (c) => c && Number.isInteger(c.caja) && c.caja >= 0 && c.caja < DIAS.length && Number.isInteger(c.vence)
-  && ["visto", "fallo", "desde"].every((k) => c[k] == null || Number.isInteger(c[k]));
+  && ["visto", "fallo", "desde", "t"].every((k) => c[k] == null || Number.isInteger(c[k]));
 const simulacroValido = (s) => s && [s.t, s.bien, s.total].every(Number.isFinite) && s.total > 0 && Array.isArray(s.areas)
   && s.areas.every((a) => Array.isArray(a) && typeof a[0] === "string" && Number.isFinite(a[1]) && a[2] > 0);
 // Junta la copia con lo que ya hay: de cada tarjeta queda lo más reciente, así nunca se pierde avance.
@@ -256,23 +256,23 @@ function juntar(copia) {
   for (const [id, c] of Object.entries(copia.cajas)) {
     if (!porId.has(id) || !cajaValida(c)) continue;
     const mia = estado.cajas[id];
-    if (!mia || ultimoDia(c) > ultimoDia(mia)) { estado.cajas[id] = c; nuevas++; }
+    if (!mia || momento(c) > momento(mia)) { estado.cajas[id] = c; nuevas++; }
   }
   for (const [id, x] of Object.entries(copia.revision || {})) {
-    if (porId.has(id) && !estado.revision[id] && (x?.estado === "bien" || (x?.estado === "corregir" && typeof x.nota === "string"))) estado.revision[id] = x;
+    const valida = ["bien", "quitada"].includes(x?.estado) || (x?.estado === "corregir" && typeof x.nota === "string");
+    if (porId.has(id) && valida && (!estado.revision[id] || (x.t ?? 0) > (estado.revision[id].t ?? 0))) estado.revision[id] = x;
   }
   const ya = new Set(estado.simulacros.map((s) => s.t));
   estado.simulacros = [...estado.simulacros, ...(Array.isArray(copia.simulacros) ? copia.simulacros : []).filter((s) => simulacroValido(s) && !ya.has(s.t))].sort((a, b) => a.t - b.t);
-  if (!estado.examen && /^\d{4}-\d\d-\d\d$/.test(copia.examen) && !Number.isNaN(dia(copia.examen))) estado.examen = copia.examen;
-  guardar();
+  const fechaValida = copia.examen === "" || (/^\d{4}-\d\d-\d\d$/.test(copia.examen) && !Number.isNaN(dia(copia.examen)));
+  if (fechaValida && ((copia.examenT ?? 0) > (estado.examenT ?? 0) || (!estado.examen && !estado.examenT))) { estado.examen = copia.examen; estado.examenT = copia.examenT; }
   return nuevas;
 }
 function avance(datos, mensaje) {
   const aviso = h("p", { class: "suave", role: "status" }, mensaje || "");
   const archivo = () => {
     const f = new Date(), hoyTexto = [f.getFullYear(), f.getMonth() + 1, f.getDate()].map((x) => String(x).padStart(2, "0")).join("-");
-    const { cajas, revision, simulacros, examen } = estado;
-    return new File([JSON.stringify({ app: clave, cajas, revision, simulacros, examen })], `avance-patrones-${hoyTexto}.txt`, { type: "text/plain" });
+    return new File([paquete()], `avance-patrones-${hoyTexto}.txt`, { type: "text/plain" });
   };
   const hecha = (texto) => { estado.copia = hoy(); guardar(); avance(datos, texto); };
   const bajar = () => {
@@ -287,11 +287,11 @@ function avance(datos, mensaje) {
   };
   const elegir = h("input", { type: "file", accept: ".txt,.json,text/plain,application/json", hidden: true, onchange: async () => {
     if (!elegir.files[0]) return;
-    try { const n = juntar(JSON.parse(await elegir.files[0].text())); avance(datos, n ? `Listo: se actualizaron ${cuantas(n, "tarjeta", "tarjetas")}.` : "Este equipo ya tenía todo lo de esa copia."); }
+    try { const n = juntar(JSON.parse(await elegir.files[0].text())); guardar(); avance(datos, n ? `Listo: se actualizaron ${cuantas(n, "tarjeta", "tarjetas")}.` : "Este equipo ya tenía todo lo de esa copia."); }
     catch { aviso.textContent = "Ese archivo no es una copia de esta app."; elegir.value = ""; }
   } });
   const resultado = h("div", {}, meta());
-  const fecha = h("input", { id: "fecha", type: "date", value: estado.examen || "", onchange: () => { estado.examen = fecha.value; guardar(); resultado.replaceChildren(...[meta()].filter(Boolean)); } });
+  const fecha = h("input", { id: "fecha", type: "date", value: estado.examen || "", onchange: () => { estado.examen = fecha.value; estado.examenT = Date.now(); guardar(); resultado.replaceChildren(...[meta()].filter(Boolean)); } });
   const lista = [...estado.simulacros].reverse(), suma = new Map();
   for (const s of lista.slice(0, 5)) for (const [area, bien, total] of s.areas) {
     const x = suma.get(area) || { area, bien: 0, total: 0 };
@@ -310,13 +310,80 @@ function avance(datos, mensaje) {
       flojas.length > 0 && [h("h2", {}, "Refuerza primero"), h("p", { class: "suave" }, "Según tus últimos 5 simulacros."),
         flojas.map((x) => h("button", { class: "opcion", disabled: !especialidades.includes(x.area), onclick: () => ir("area", { area: x.area }) }, `${x.area} (${x.bien}/${x.total})`))]]
       : h("p", { class: "suave" }, "Cuando termines un simulacro, su resultado queda aquí."),
+    nube.estado && [h("h2", {}, "Guardado automático"),
+      nube.correo && h("p", {}, "Entra con ", h("strong", {}, nube.correo), " en otro equipo y verás este mismo avance."),
+      h("p", { class: nube.estado === "vencida" ? "aviso" : "suave" }, textoNube())],
     h("h2", {}, "Copia de tu avance"),
-    h("p", {}, "Tu avance está solo en este navegador. Guarda una copia para no perderlo o para seguir en otro equipo."),
+    h("p", {}, nube.estado ? "Un respaldo en archivo, por si acaso." : "Tu avance está solo en este navegador. Guarda una copia para no perderlo o para seguir en otro equipo."),
     h("p", { class: "suave" }, estado.copia ? `Última copia: ${estado.copia === hoy() ? "hoy" : `hace ${cuantas(hoy() - estado.copia, "día", "días")}`}.` : "Todavía no guardaste ninguna."),
-    h("button", { class: "principal ancho", onclick: bajar }, "Guardar copia"),
+    h("button", { class: `ancho${nube.estado ? "" : " principal"}`, onclick: bajar }, "Guardar copia"),
     h("div", { class: "dos", style: "margin-top:.6rem" }, navigator.canShare?.({ files: [archivo()] }) && h("button", { onclick: enviar }, "Enviar copia"), h("button", { onclick: () => elegir.click() }, "Recuperar copia")), elegir, aviso,
   );
   if (mensaje) aviso.scrollIntoView({ block: "center" });
+}
+
+// ---- Guardado automático: solo si la página la entrega app/worker.js detrás de Cloudflare Access
+// Este navegador siempre tiene su copia; al sincronizar se juntan las dos y nunca se borra lo que falte en una.
+const nube = { estado: "", correo: "", espera: 0, ocupada: false, otra: false }; // estado: "" no hay | "bien" | "sin-conexion" | "vencida"
+const paquete = () => {
+  const { cajas, revision, simulacros, examen, examenT } = estado;
+  return JSON.stringify({ app: clave, cajas, revision, simulacros, examen, examenT });
+};
+function programarNube(segundos = 30) {
+  if (!nube.estado || nube.espera) return; // agrupa los cambios para no escribir en cada tarjeta
+  nube.espera = setTimeout(sincronizar, segundos * 1000);
+}
+// En un navegador compartido, cada correo conserva su propio avance.
+function cambiarDeCorreo(correo) {
+  if (estado.correo && estado.correo !== correo) {
+    localStorage.setItem(`${clave}:${estado.correo}`, JSON.stringify(estado));
+    estado = { cajas: {}, revision: {}, simulacros: [], ...JSON.parse(localStorage.getItem(`${clave}:${correo}`) || "{}"), practicar: elige };
+  }
+  estado.correo = nube.correo = correo;
+}
+async function sincronizar() {
+  clearTimeout(nube.espera);
+  nube.espera = 0;
+  if (nube.ocupada) { nube.otra = true; return; }
+  nube.ocupada = true;
+  const antes = paquete();
+  let sigue = true;
+  try {
+    // Si la sesión de Access venció, responde con una redirección al inicio de sesión.
+    const pedir = async (opciones) => {
+      const r = await fetch("/api/avance", { redirect: "manual", cache: "no-store", ...opciones });
+      if (r.type === "opaqueredirect" || r.status === 401 || r.status === 403) throw new Error("vencida");
+      return r;
+    };
+    const r = await pedir();
+    if (r.status === 404 || !r.headers.get("Content-Type")?.includes("json")) { nube.estado = ""; sigue = false; return; } // sin Worker
+    if (!r.ok) throw new Error("fallo");
+    const { correo, avance: remoto } = await r.json();
+    cambiarDeCorreo(correo);
+    if (remoto) juntar(remoto);
+    const mio = paquete();
+    if (mio !== JSON.stringify(remoto)) {
+      const w = await pedir({ method: "PUT", headers: { "Content-Type": "application/json" }, body: mio });
+      if (!w.ok) throw new Error("fallo");
+    }
+    nube.estado = "bien";
+    estado.nube = hoy();
+  } catch (e) {
+    nube.estado = e.message === "vencida" ? "vencida" : "sin-conexion";
+  } finally {
+    nube.ocupada = false;
+    try { localStorage.setItem(clave, JSON.stringify(estado)); } catch { guarda = false; }
+    if (nube.otra) { nube.otra = false; if (sigue) programarNube(2); }
+    // Muestra lo que llegó de otro equipo, sin interrumpir una tarjeta ni lo que se esté escribiendo.
+    if ((antes !== paquete() && ["hoy", "areas", "area", "examen"].includes(pantalla.cual)) || pantalla.cual === "avance") {
+      if (!document.activeElement?.matches("input, textarea, select")) { const y = scrollY; mostrar(pantalla.cual, pantalla.datos); scrollTo(0, y); }
+    }
+  }
+}
+function textoNube() {
+  if (nube.estado === "bien") return "Al día. Los cambios se guardan solos.";
+  if (nube.estado === "vencida") return "No se pudo guardar en tu cuenta: vuelve a abrir la página para iniciar sesión. Tu avance sigue en este equipo.";
+  return "Sin conexión. Tu avance está en este equipo y se guardará en tu cuenta cuando vuelva internet.";
 }
 
 // ---- Áreas
@@ -507,14 +574,14 @@ function sesion({ cola: armar, mas, minutos, porArea }) {
     respondidas.add(p);
     if (!supo) {
       falladas.add(p.id);
-      estado.cajas[p.id] = { caja: 0, vence: dia, fallo: dia, desde };
+      estado.cajas[p.id] = { caja: 0, vence: dia, fallo: dia, desde, t: Date.now() };
       if (limite) hechas++;
       else cola.splice(Math.min(4, cola.length), 0, p); // vuelve a salir en unas tarjetas
     } else {
       hechas++;
       // Sube una vez por día: repetirla en la misma sesión no la da por dominada.
       const nueva = falladas.has(p.id) || c.visto === dia ? Math.max(c.caja, 1) : Math.min(c.caja + 1, DIAS.length - 1);
-      estado.cajas[p.id] = { caja: nueva, vence: dia + DIAS[nueva], visto: dia, desde };
+      estado.cajas[p.id] = { caja: nueva, vence: dia + DIAS[nueva], visto: dia, desde, t: Date.now() };
       if (c.fallo === dia) estado.cajas[p.id].fallo = dia; // sigue en «las que fallé» hasta saberla otro día
     }
     guardar();
@@ -553,6 +620,7 @@ function sesion({ cola: armar, mas, minutos, porArea }) {
   };
   const fin = (sinTiempo) => {
     teclas = null;
+    if (nube.estado) sincronizar();
     clearInterval(reloj);
     document.body.classList.remove("en-sesion");
     const quedan = mas ? mas().length : 0, bien = (lista) => lista.filter((p) => !falladas.has(p.id)).length;
@@ -588,7 +656,7 @@ function formulario(p, alGuardar) {
   return h("div", {}, h("label", { for: "nota-" + p.id }, "Qué hay que corregir"), nota,
     h("button", { class: "principal ancho", style: "margin-top:.6rem", onclick: () => {
       if (!nota.value.trim()) return nota.focus();
-      estado.revision[p.id] = { estado: "corregir", nota: nota.value.trim() };
+      estado.revision[p.id] = { estado: "corregir", nota: nota.value.trim(), t: Date.now() };
       guardar();
       alGuardar();
     } }, "Guardar corrección"));
@@ -603,6 +671,7 @@ function corregir(p, alAbrir) {
   zona.append(boton);
   return zona;
 }
+const revisada = (p) => ["bien", "corregir"].includes(estado.revision[p.id]?.estado);
 const correcciones = () => patrones.filter((p) => estado.revision[p.id]?.estado === "corregir");
 function resumen() {
   const lista = correcciones(), bien = patrones.filter((p) => estado.revision[p.id]?.estado === "bien");
@@ -611,7 +680,7 @@ function resumen() {
 }
 function revisar() {
   const suyos = deEspecialidad();
-  const faltan = suyos.filter((p) => !estado.revision[p.id]).sort((a, b) => dudoso(b) - dudoso(a) || b.nivel - a.nivel);
+  const faltan = suyos.filter((p) => !revisada(p)).sort((a, b) => dudoso(b) - dudoso(a) || b.nivel - a.nivel);
   const p = faltan[0], lista = correcciones(), hechos = suyos.length - faltan.length;
   const aviso = h("p", { class: "suave", role: "status" });
   const zona = h("div");
@@ -636,14 +705,14 @@ function revisar() {
     p ? h("section", { class: "hoja" }, pistas(p), solucion(p, false),
       h("div", { class: "dos" },
         h("button", { onclick: () => { zona.replaceChildren(formulario(p, revisar)); zona.querySelector("textarea").focus(); } }, "Corregir"),
-        h("button", { class: "principal", onclick: () => { estado.revision[p.id] = { estado: "bien" }; guardar(); revisar(); } }, "Está bien")), zona)
+        h("button", { class: "principal", onclick: () => { estado.revision[p.id] = { estado: "bien", t: Date.now() }; guardar(); revisar(); } }, "Está bien")), zona)
       : h("p", {}, "Ya revisaste todos estos patrones."),
-    Object.keys(estado.revision).length > 0 && [h("h2", {}, "Enviar la revisión"),
+    patrones.some(revisada) && [h("h2", {}, "Enviar la revisión"),
       h("div", { class: "dos" }, h("button", { onclick: copiar }, "Copiar"),
         navigator.share && h("button", { onclick: () => navigator.share({ text: resumen() }).catch(() => {}) }, "Compartir")), aviso],
     lista.length > 0 && [h("h2", {}, `Correcciones (${lista.length})`), lista.map((x) => h("div", { class: "tema" },
       h("strong", {}, x.id), ` ${x.pistas} → ${x.respuesta}`, h("p", {}, estado.revision[x.id].nota),
-      h("button", { class: "enlace", onclick: () => { delete estado.revision[x.id]; guardar(); revisar(); } }, "Quitar y volver a revisar")))],
+      h("button", { class: "enlace", onclick: () => { estado.revision[x.id] = { estado: "quitada", t: Date.now() }; guardar(); revisar(); } }, "Quitar y volver a revisar")))],
   );
 }
 
@@ -651,7 +720,9 @@ function revisar() {
 // Cada pantalla entra al historial para que «atrás» del teléfono no cierre la app.
 const secciones = { hoy: hoyVista, avance, practicar, examen, areas, area, revisar, sesion };
 const PESTANA = { hoy: "hoy", revisar: "hoy", avance: "hoy", practicar: "practicar", examen: "practicar", areas: "areas", area: "areas" };
+const pantalla = { cual: "hoy", datos: {} };
 function mostrar(cual, datos) {
+  Object.assign(pantalla, { cual, datos });
   teclas = null;
   clearInterval(reloj);
   document.body.classList.toggle("en-sesion", cual === "sesion");
@@ -676,7 +747,14 @@ document.addEventListener("keydown", (e) => { // 1 y 2 también con un botón en
 });
 for (const p of patrones) p.texto = simple([p.id, p.esp, p.tema, p.pistas, p.respuesta, p.distincion || ""].join(" "));
 document.title = titulo;
+guardar();
 ir("hoy", {}, true);
+if (location.protocol.startsWith("http")) {
+  sincronizar();
+  addEventListener("online", () => nube.estado && sincronizar());
+  // Al salir se guarda lo pendiente; al volver se trae lo que se hizo en otro equipo.
+  document.addEventListener("visibilitychange", () => { if (nube.estado && (!document.hidden || nube.espera)) sincronizar(); });
+}
 </script>
 </body>
 </html>
