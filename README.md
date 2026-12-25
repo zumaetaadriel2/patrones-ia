@@ -23,7 +23,7 @@ Las preguntas de años anteriores circulan en varias recopilaciones que se repit
 
 ## Estado
 
-Versión actual: **0.2.0** ([cambios](CHANGELOG.md)).
+Versión actual: **0.3.0** ([cambios](CHANGELOG.md)).
 
 Piloto con el examen de internado de EsSalud:
 
@@ -98,12 +98,13 @@ python scripts/app.py --base ejemplos/demo
 Crea `ejemplos/demo/guias/essalud/app/index.html`, que se abre con doble clic y funciona sin internet:
 
 - **Hoy**: un botón para empezar una sesión de hasta 20 tarjetas. Primero salen las que toca repasar y después las nuevas, empezando por las fijas (cayeron en 2 exámenes o más).
-- **Tarjeta**: muestra la fórmula (las pistas) y, al tocar, la respuesta y la trampa (con qué se confunde). Lo que se falla vuelve en la misma sesión, y lo que se sabe, a los 1, 3, 7, 14 y 30 días.
+- **Tarjeta**: muestra la fórmula (las pistas) y, al tocar, la respuesta y la trampa (con qué se confunde). Lo que se falla vuelve una vez al final de la sesión, y lo que se sabe, a los 1, 3, 7, 14 y 30 días.
+- **Continuar**: si se sale antes de terminar, Hoy ofrece seguir donde se quedó, en el mismo equipo.
 - **Las que fallé**: se repasan aparte, hasta saberlas otro día.
 - **Áreas**: el avance de cada área y de cada tema; al tocar uno, se estudia solo ese. Se puede ver solo las fijas o todos los patrones.
 - **Mi avance** (desde Hoy): fecha del examen con las tarjetas nuevas que tocan por día, historial de simulacros con las áreas por reforzar, y copia del avance.
 - **Practicar › Exámenes**: lo que cayó cada año, completo o por área.
-- **Practicar › Simulacro**: con o sin tiempo; mezcla, típico (lo que más viene) o atípico (lo que casi no sale); tarjetas nuevas, al azar o ya vistas; y filtros por área, tema, año y fijas. Al final muestra el resultado por área.
+- **Practicar › Simulacro**: con o sin tiempo y con la cantidad de tarjetas que se quiera; mezcla, típico (lo que más viene) o atípico (lo que casi no sale); tarjetas nuevas, al azar o ya vistas; y filtros por área, tema, año y fijas. Al final muestra el resultado por área.
 - **Practicar › Buscar**: por pista, enfermedad o código, sin importar tildes, y practicar lo encontrado.
 - **Revisar** (desde Hoy): marca cada patrón como correcto o por corregir, y copia el resultado para enviarlo.
 
@@ -136,6 +137,21 @@ python scripts/word.py fijas --base ejemplos/demo
 ```
 
 Crea un Word corto con los patrones que cayeron en 2 exámenes o más, primero los más repetidos.
+
+### Tarjetas de Anki
+
+```powershell
+python scripts/anki.py --base ejemplos/demo
+```
+
+Crea en la carpeta `guias/essalud`:
+
+- `anki-essalud.csv`: todas las tarjetas. Al importarlo, Anki crea un mazo por curso, como `EsSalud::Cardiología`.
+- `anki-por-curso/`: un archivo por curso, sin encabezado y con dos columnas separadas por punto y coma: la pregunta, y la respuesta con su retroalimentación.
+
+Las preguntas y las pepas se leen de `data/anki/essalud.json`; si falta una, la pregunta se arma con la fórmula. El formato está explicado al inicio de `scripts/anki.py`.
+
+En Anki: **Archivo › Importar** y tipo de nota **Básico**. Con los archivos por curso, elige también el mazo.
 
 ## Pruebas
 

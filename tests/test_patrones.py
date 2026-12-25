@@ -1,9 +1,9 @@
 """Pruebas con los datos inventados de ejemplos/demo. Uso: python -m unittest discover tests"""
-import contextlib, io, json, pathlib, shutil, sys, tempfile, unittest
+import contextlib, csv, io, json, pathlib, shutil, sys, tempfile, unittest
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
-import app, cruzar, guia  # noqa: E402
+import anki, app, cruzar, guia  # noqa: E402
 
 CFG = json.loads((ROOT / "ejemplos/demo/config/essalud.json").read_text(encoding="utf-8"))
 
@@ -186,6 +186,37 @@ class Demo(unittest.TestCase):
         uno, *resto = app.datos(especialidades)["patrones"]
         self.assertEqual((uno["marca"], uno["trampa_ia"]), ("La primera, si está", True))
         self.assertTrue(all(p["marca"] is None and p["trampa_ia"] is False for p in resto))
+
+    def test_anki_reparte_cada_patron_en_el_mazo_de_su_curso(self):
+        patrones = [p for e in guia.cargar(self.base)[0] for p in e["patrones"]]
+        uno = patrones[0]
+        (self.base / "data/anki").mkdir()
+        (self.base / "data/anki/essalud.json").write_text(json.dumps(
+            {uno["id"]: {"pregunta": "~¿Valor <5; o más?", "pepa": "La pepa", "trampa": "No debe reemplazar a la del patrón"}}), encoding="utf-8")
+        with contextlib.redirect_stdout(io.StringIO()):
+            anki.main(["--base", str(self.base)])
+        with open(self.base / "guias/essalud/anki-essalud.csv", encoding="utf-8", newline="") as f:
+            lineas = list(csv.reader(f, delimiter=";"))
+        filas = [x for x in lineas if not x[0].startswith("#")]
+        self.assertIn(["#deck column:3"], lineas)
+        self.assertEqual(len(filas), len(patrones))
+        self.assertTrue(all(len(x) == 3 and x[2].startswith("EsSalud::") for x in filas))
+        por_curso = [x for a in (self.base / "guias/essalud/anki-por-curso").glob("*.csv")
+                     for x in csv.reader(a.read_text(encoding="utf-8").splitlines(), delimiter=";")]
+        self.assertEqual(sorted(por_curso), sorted(x[:2] for x in filas))
+        pregunta, respuesta, _ = next(x for x in filas if uno["id"] in x[1])
+        self.assertTrue(pregunta.endswith("¿Valor &lt;5; o más?"))
+        self.assertIn("<b>Pepa:</b> La pepa", respuesta)
+        self.assertNotIn("No debe reemplazar", respuesta)
+
+    def test_el_curso_de_anki_es_el_tema_solo_si_todos_los_temas_son_especialidades(self):
+        def cursos(nombre, temas, **mas):
+            area = {"nombre": nombre, "patrones": [{"tema": t} for t in temas], **mas}
+            return [anki.curso(p, area) for p in area["patrones"]]
+        self.assertEqual(cursos("Piel y Ojos", ["Dermatología", "Oftalmología"], incluye=["Dermatología", "Oftalmología"]),
+                         ["Dermatología", "Oftalmología"])
+        self.assertEqual(cursos("Básicas", ["Bioquímica", "Huesos"], incluye=["Bioquímica", "Anatomía"]), ["Básicas"] * 2)
+        self.assertEqual(cursos("Cardiología", ["Arritmias"]), ["Cardiología"])
 
     def test_deja_el_worker_junto_a_la_carpeta_de_la_app(self):
         with contextlib.redirect_stdout(io.StringIO()):

@@ -205,13 +205,15 @@ const estudiar = (lista, nuevas, flojas = []) => ir("sesion", {
 function hoyVista() {
   const fijas = patrones.filter((p) => p.nivel > 1), cola = pendientes(patrones, patrones), falladas = patrones.filter(fallada);
   const empezo = Object.keys(estado.cajas).length > 0;
+  const pausadas = [continuar("estudio", hoyVista), continuar("simulacro", hoyVista)].filter(Boolean);
   pintar(
     h("h1", {}, "Hoy"),
     !empezo && h("p", { class: "suave" }, "Lee las pistas, piensa la respuesta y compruébala."),
+    pausadas,
     h("section", { class: "hoja" },
       cola.length
         ? [h("p", { class: "numero" }, cuantas(cola.length, "tarjeta", "tarjetas")), h("p", { class: "suave" }, resumenCola(cola)),
-          h("button", { class: "principal ancho grande", onclick: () => estudiar(patrones, patrones) }, "Empezar")]
+          h("button", { class: `ancho grande${pausadas.length ? "" : " principal"}`, onclick: () => estudiar(patrones, patrones) }, "Empezar")]
         : h("p", {}, "Por hoy no te toca repasar nada. Vuelve mañana.")),
     h("div", { class: "fila" }, h("span", {}, "Fijas dominadas"), h("span", { class: "suave" }, `${dominados(fijas)} de ${fijas.length}`)),
     barra(dominados(fijas), fijas.length),
@@ -221,7 +223,8 @@ function hoyVista() {
     h("details", { style: "margin-top:1.25rem" }, h("summary", {}, "Cómo funciona"),
       h("p", {}, "Las fijas son lo que cayó en 2 exámenes o más. Salen primero; después sigue el resto."),
       h("p", {}, `Lo que sabes vuelve cada vez más tarde. Dominas una tarjeta cuando la sabes ${DOMINADA} veces seguidas, en días distintos.`),
-      h("p", {}, "Una tarjeta fallada sale de la lista cuando la sabes otro día."),
+      h("p", {}, "Lo que fallas vuelve una vez al final de la sesión. Sale de «Repasar las que fallé» cuando lo sabes otro día."),
+      h("p", {}, "Si sales antes de terminar, puedes continuar desde aquí en este mismo equipo."),
       h("p", { class: "suave" }, "Que algo se haya repetido no asegura que vuelva a caer. Las claves vienen de academias; ninguna es oficial. Es material de estudio, no una guía clínica.")),
     h("button", { class: "enlace", onclick: () => ir("revisar") }, "Revisar y corregir patrones"),
   );
@@ -494,6 +497,16 @@ function simulacro() {
   const info = h("p", { class: "suave", "aria-live": "polite" }), boton = h("button", { class: "principal ancho grande" });
   const minutos = h("input", { id: "minutos", type: "number", min: 1, step: 1, inputmode: "numeric", oninput: () => { minutosElegidos = minutos.value; } });
   const campoMinutos = h("div", { class: "minutos" }, h("label", { for: "minutos" }, "Minutos"), minutos);
+  const botonesTarjetas = opciones("Tarjetas", "tarjetas", [[10, "10"], [20, "20"], [50, "50"], [100, "100"]], () => { otra.value = ""; actualizar(); });
+  const fija = () => [...botonesTarjetas.querySelectorAll("button")].find((b) => Number(b.textContent) === elige.tarjetas);
+  const otra = h("input", { id: "otra", type: "number", min: 1, step: 1, inputmode: "numeric", placeholder: "Ej.: 35", oninput: () => {
+    const n = Number(otra.value);
+    elige.tarjetas = Number.isInteger(n) && n > 0 ? n : INICIAL.tarjetas;
+    botonesTarjetas.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b === fija())));
+    actualizar();
+  } });
+  if (!fija()) otra.value = elige.tarjetas;
+  botonesTarjetas.append(h("div", { class: "minutos" }, h("label", { for: "otra" }, "Otra cantidad"), otra));
   const resumenes = { areas: h("summary"), temas: h("summary"), anios: h("summary") };
   const zonaTemas = h("div"), busca = h("input", { type: "search", "aria-label": "Buscar un tema", placeholder: "Buscar un tema", autocomplete: "off", oninput: () => pintarTemas() });
   const pintarTemas = () => {
@@ -521,8 +534,9 @@ function simulacro() {
   });
   pintarTemas(); actualizar();
   return [
+    continuar("simulacro", practicar),
     opciones("Modo", "modo", [["practica", "Práctica", "Sin apuro"], ["tiempo", "Con tiempo", "Como en el examen"]], actualizar), campoMinutos,
-    opciones("Tarjetas", "tarjetas", [[10, "10"], [20, "20"], [50, "50"], [100, "100"]], actualizar),
+    botonesTarjetas,
     opciones("Tipo", "tipo", [["mezcla", "Mezcla", "Cualquier tema"], ["tipico", "Típico", "Lo que más viene"], ["atipico", "Atípico", "Lo que casi no sale"]], actualizar),
     opciones("Qué tarjetas", "cuales", [["nuevas", "Nuevas", "No vistas"], ["azar", "Al azar", "Cualquiera"], ["vistas", "Ya vistas", "Para reforzar"]], actualizar),
     h("label", { class: "marca", style: "margin-top:.6rem" }, h("input", { type: "checkbox", checked: elige.fijas, onchange: (e) => { elige.fijas = e.target.checked; actualizar(); } }), h("span", {}, "Solo fijas")),
@@ -562,30 +576,40 @@ function practicar() {
 const ficha = (p) => h("article", { class: "hoja lista" }, pistas(p), solucion(p));
 
 // ---- Sesión de estudio
-// Con `minutos` es un simulacro: corre el reloj y lo fallado no vuelve a salir.
-let teclas = null, reloj = 0;
-function sesion({ cola: armar, mas, minutos, porArea }) {
-  const cola = armar(), total = cola.length, falladas = new Set(), respondidas = new Set();
-  const limite = minutos ? Date.now() + minutos * 6e4 : 0;
-  let hechas = 0;
+// Primero pasan todas una vez; al final vuelven las falladas, una sola vez, para que la sesión siempre termine.
+// Con `minutos` corre el reloj y lo fallado no vuelve a salir.
+let teclas = null, reloj = 0, alSalir = null;
+function sesion({ cola: armar, mas, minutos, porArea, previa }) {
+  const cola = previa ? tarjetasDe(previa.cola) : armar(), total = previa ? previa.total : cola.length;
+  const falladas = new Set(previa?.falladas), respondidas = new Set(tarjetasDe(previa?.respondidas));
+  const limite = minutos ? Date.now() + (previa ? previa.resta : minutos * 6e4) : 0;
+  const tipo = porArea ? "simulacro" : "estudio";
+  let actual = null;
+  // Lo que falta, para seguir después. Al salir, el reloj se detiene.
+  const anotar = () => {
+    if (!respondidas.size || !actual) return;
+    const ids = (lista) => [...lista].map((p) => p.id);
+    estado.sesiones = { ...estado.sesiones, [tipo]: { dia: hoy(), total, minutos: minutos || 0, resta: limite ? Math.max(0, limite - Date.now()) : 0,
+      cola: ids([actual, ...cola]), falladas: [...falladas], respondidas: ids(respondidas) } };
+  };
   const responder = (p, supo) => {
     const c = estado.cajas[p.id] || { caja: 0, vence: 0 }, dia = hoy();
     const desde = caja(p) ? c.desde : dia; // día en que la vio por primera vez
+    const repite = respondidas.has(p);
     respondidas.add(p);
     if (!supo) {
       falladas.add(p.id);
       estado.cajas[p.id] = { caja: 0, vence: dia, fallo: dia, desde, t: Date.now() };
-      if (limite) hechas++;
-      else cola.splice(Math.min(4, cola.length), 0, p); // vuelve a salir en unas tarjetas
+      if (!limite && !repite) cola.push(p);
     } else {
-      hechas++;
       // Sube una vez por día: repetirla en la misma sesión no la da por dominada.
       const nueva = falladas.has(p.id) || c.visto === dia ? Math.max(c.caja, 1) : Math.min(c.caja + 1, DIAS.length - 1);
       estado.cajas[p.id] = { caja: nueva, vence: dia + DIAS[nueva], visto: dia, desde, t: Date.now() };
       if (c.fallo === dia) estado.cajas[p.id].fallo = dia; // sigue en «las que fallé» hasta saberla otro día
     }
-    guardar();
     siguiente();
+    anotar();
+    guardar();
   };
   const cuenta = h("span", { class: "suave" }), tiempo = limite > 0 && h("span", { class: "reloj" });
   const correr = () => {
@@ -596,8 +620,9 @@ function sesion({ cola: armar, mas, minutos, porArea }) {
   };
   const acciones = (...botones) => h("div", { class: "acciones" }, h("div", {}, botones));
   const siguiente = () => {
-    const p = cola.shift();
+    const p = actual = cola.shift();
     if (!p) return fin();
+    const repaso = respondidas.has(p), van = respondidas.size;
     const detalle = h("div", { hidden: true, "aria-live": "polite" });
     const mostrar = () => {
       detalle.hidden = false;
@@ -611,15 +636,18 @@ function sesion({ cola: armar, mas, minutos, porArea }) {
     const ver = h("button", { class: "principal grande", onclick: mostrar }, "Ver respuesta"), zona = acciones(ver);
     teclas = { " ": mostrar, Enter: mostrar };
     pintar(
-      h("div", { class: "avance" }, h("button", { "aria-label": "Terminar", onclick: () => history.back() }, "×"), barra(hechas, total), h("span", {}, cuenta, tiempo && [" ", tiempo])),
+      h("div", { class: "avance" }, h("button", { "aria-label": "Salir", onclick: () => history.back() }, "×"), barra(van, total), h("span", {}, cuenta, tiempo && [" ", tiempo])),
+      repaso && h("p", { class: "suave" }, `Otra vez las que fallaste: ${falladas.size - cola.length} de ${falladas.size}`),
       h("section", { class: "hoja" }, pistas(p), detalle),
       zona,
     );
-    cuenta.textContent = `${hechas}/${total}`;
+    cuenta.textContent = `${repaso ? van : van + 1}/${total}`;
     ver.focus({ preventScroll: true });
   };
   const fin = (sinTiempo) => {
-    teclas = null;
+    teclas = alSalir = actual = null;
+    if (estado.sesiones) delete estado.sesiones[tipo];
+    guardar();
     if (nube.estado) sincronizar();
     clearInterval(reloj);
     document.body.classList.remove("en-sesion");
@@ -645,8 +673,29 @@ function sesion({ cola: armar, mas, minutos, porArea }) {
       [...falladas].slice(0, MAXIMO).map((id) => ficha(porId.get(id))),
     );
   };
+  alSalir = () => { anotar(); guardar(); };
   siguiente();
   if (limite && total) { correr(); reloj = setInterval(correr, 500); }
+}
+
+const tarjetasDe = (ids = []) => ids.map((id) => porId.get(id)).filter(Boolean);
+// Lo que quedó a medias. Un repaso solo sirve el mismo día: mañana tocan otras tarjetas. Un simulacro espera.
+function aMedias(tipo) {
+  const s = estado.sesiones?.[tipo];
+  return s && (tipo === "simulacro" || s.dia === hoy()) && tarjetasDe(s.cola).length ? s : null;
+}
+function continuar(tipo, repintar) {
+  const s = aMedias(tipo);
+  if (!s) return null;
+  const van = s.respondidas.length, esSimulacro = tipo === "simulacro", minutos = Math.ceil(s.resta / 6e4);
+  const falta = van < s.total ? `Vas ${van} de ${s.total}` : `Viste las ${s.total}. Falta repasar ${s.cola.length} de las que fallaste`;
+  const mas = esSimulacro ? (s.minutos ? null : armarSimulacro) : () => pendientes(patrones, patrones);
+  return h("section", { class: "hoja" },
+    h("p", { class: "numero" }, esSimulacro ? "Simulacro a medias" : "Repaso a medias"),
+    h("p", { class: "suave" }, falta, s.minutos > 0 && ` · ${minutos === 1 ? "Queda" : "Quedan"} ${cuantas(minutos, "minuto", "minutos")}`),
+    h("div", { class: "dos", style: "margin-top:.6rem" },
+      h("button", { onclick: () => { delete estado.sesiones[tipo]; guardar(); repintar(); } }, "Descartar"),
+      h("button", { class: "principal", onclick: () => ir("sesion", { previa: s, mas, minutos: s.minutos, porArea: esSimulacro }) }, "Continuar")));
 }
 
 // ---- Revisar
@@ -722,6 +771,8 @@ const secciones = { hoy: hoyVista, avance, practicar, examen, areas, area, revis
 const PESTANA = { hoy: "hoy", revisar: "hoy", avance: "hoy", practicar: "practicar", examen: "practicar", areas: "areas", area: "areas" };
 const pantalla = { cual: "hoy", datos: {} };
 function mostrar(cual, datos) {
+  alSalir?.();
+  alSalir = null;
   Object.assign(pantalla, { cual, datos });
   teclas = null;
   clearInterval(reloj);
@@ -749,6 +800,7 @@ for (const p of patrones) p.texto = simple([p.id, p.esp, p.tema, p.pistas, p.res
 document.title = titulo;
 guardar();
 ir("hoy", {}, true);
+document.addEventListener("visibilitychange", () => { if (document.hidden) alSalir?.(); }); // también al cerrar la página
 if (location.protocol.startsWith("http")) {
   sincronizar();
   addEventListener("online", () => nube.estado && sincronizar());
