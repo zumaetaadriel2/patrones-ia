@@ -19,17 +19,21 @@ Las preguntas de años anteriores circulan en varias recopilaciones que se repit
 - **Cuenta solo la evidencia válida**: una pregunta cuenta si, sabiendo solo «pista → respuesta», se acierta entre sus opciones. La guía no se genera si a un patrón repetido le falta esa revisión.
 - **Mantiene la trazabilidad**: cada patrón cita los ID de sus preguntas, y el generador falla si un ID no existe.
 - **Marca lo dudoso**: claves contradictorias, años inciertos y claves resueltas con IA.
+- **Separa el examen de la práctica actual**: si una guía clínica vigente difiere de la clave, lo anota aparte como «Guía actual», sin cambiar la respuesta.
 
 ## Estado
 
-Piloto con el examen de internado de EsSalud, en Ginecología y Obstetricia:
+Piloto con el examen de internado de EsSalud:
 
-| | |
-| --- | ---: |
-| Preguntas analizadas | 474 |
-| Patrones | 239 |
-| Patrones vistos en 2 exámenes o más | 70 |
-| Patrones con clave por revisar | 24 |
+| | Ginecología y Obstetricia | Cirugía |
+| --- | ---: | ---: |
+| Preguntas de la especialidad | 474 | 418 |
+| Patrones | 239 | 295 |
+| Patrones vistos en 2 exámenes o más | 70 | 58 |
+| Patrones con clave por revisar | 19 | 35 |
+| Patrones con nota «Guía actual» | 16 | 8 |
+
+La comparación con guías vigentes está hecha en Ginecología; en Cirugía solo cubre los puntos donde la clave parecía antigua.
 
 Los patrones se redactaron con ayuda de IA (Claude) y están en revisión.
 
@@ -39,10 +43,10 @@ Los patrones se redactaron con ayuda de IA (Claude) y están en revisión.
 preguntas + listas de cada fuente
         │  scripts/cruzar.py   equivalencias y años
         ▼
-data/proc/apariciones.json  +  data/patrones/essalud/gyo.json
+data/proc/apariciones.json  +  data/patrones/essalud/*.json
         │  scripts/guia.py     validación, conteo y Markdown
         ▼
-guias/essalud/ginecologia-obstetricia.md
+guias/essalud/<especialidad>.md
         │  scripts/app.py      app de estudio en una sola página
         ▼
 guias/essalud/app/index.html
@@ -68,6 +72,8 @@ python scripts/guia.py --base ejemplos/demo
 
 Las preguntas reales no se incluyen porque pertenecen a terceros. Para usar datos propios, ponlos en `data/` con la misma estructura de la demo, copia `config/essalud.ejemplo.json` como `config/essalud.json` y ejecuta los mismos comandos sin `--base`.
 
+Cada especialidad se declara en `especialidades` de la configuración: nombre, archivo de patrones y nombre de salida. Los códigos de patrón no se pueden repetir entre especialidades.
+
 ### App de estudio
 
 ```powershell
@@ -77,6 +83,7 @@ python scripts/app.py --base ejemplos/demo
 Crea `ejemplos/demo/guias/essalud/app/index.html`, que se abre con doble clic y funciona sin internet:
 
 - **Estudiar**: muestra las pistas y luego la respuesta. Lo que se falla vuelve en la misma sesión, y lo que se sabe, a los 1, 3, 7, 14 y 30 días.
+- **Elegir especialidad**: una o todas a la vez, con el avance de cada una.
 - **Buscar**: por pista, enfermedad o código, sin importar tildes.
 - **Revisar**: marca cada patrón como correcto o por corregir, y copia el resultado para enviarlo.
 
@@ -87,10 +94,10 @@ El avance se guarda solo en ese navegador. La página no incluye las preguntas n
 Para generar un Word de revisión (requiere `pip install python-docx`):
 
 ```powershell
-python scripts/word.py --base ejemplos/demo
+python scripts/word.py ginecologia-obstetricia --base ejemplos/demo
 ```
 
-Con `--salida ARCHIVO` se guarda con otro nombre, para no pisar un Word que ya tenga anotaciones.
+No reemplaza un Word que ya existe, porque puede tener anotaciones. Con `--salida ARCHIVO` se guarda con otro nombre.
 
 ## Pruebas
 

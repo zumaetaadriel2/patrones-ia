@@ -1,7 +1,8 @@
 """Genera un Word para que otra persona revise los patrones y anote correcciones.
 
-Uso: python scripts/word.py [--base CARPETA] [--salida ARCHIVO]
-Sin --salida escribe guias/essalud/revision-ginecologia-obstetricia.docx.
+Uso: python scripts/word.py ESPECIALIDAD [--base CARPETA] [--salida ARCHIVO]
+ESPECIALIDAD es el campo `salida` de config/essalud.json, por ejemplo cirugia.
+Sin --salida escribe guias/essalud/revision-<especialidad>.docx. No reemplaza un archivo que ya existe.
 Requiere python-docx (pip install python-docx).
 """
 import argparse, itertools, pathlib, re
@@ -12,7 +13,7 @@ from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Cm, Pt, RGBColor
 
-from guia import ESPECIALIDAD, ROOT, cargar, limpio, lista, nivel
+from guia import ROOT, cargar, limpio, lista, nivel
 
 AZUL, GRIS, ROJO = RGBColor(0x1F, 0x3A, 0x5F), RGBColor(0x59, 0x59, 0x59), RGBColor(0x9C, 0x2A, 0x00)
 ANCHOS = [Cm(1.9), Cm(9.6), Cm(2.3), Cm(4.2)]
@@ -76,6 +77,10 @@ def tabla(doc, patrones):
         if aviso:
             texto(b.add_paragraph(), "Revisar: " + " ".join(aviso), size=10, color=ROJO)
             sombra(b, "FDF1E7")
+        if p.get("guia"):
+            q = b.add_paragraph()
+            texto(q, "Guía actual: ", bold=True, size=10, color=AZUL)
+            texto(q, p["guia"], size=10)
         texto(c.paragraphs[0], nivel(p), size=10)
         texto(c.add_paragraph(), lista(p), size=9, color=GRIS)
         texto(d.paragraphs[0], "☐ Bien   ☐ Corregir", size=9)
@@ -89,9 +94,10 @@ def tabla(doc, patrones):
         col.width = ancho
 
 
-def documento(patrones, cfg):
+def documento(esp):
+    patrones, nombre_esp = esp["patrones"], esp["nombre"]
     doc = Document()
-    doc.core_properties.title = f"Patrones EsSalud: {ESPECIALIDAD}"
+    doc.core_properties.title = f"Patrones EsSalud: {nombre_esp}"
     doc.core_properties.author, doc.core_properties.language = "", "es-PE"
     s = doc.sections[0]
     s.page_width, s.page_height = Cm(21), Cm(29.7)
@@ -111,12 +117,12 @@ def documento(patrones, cfg):
     idioma.set(qn("w:val"), "es-PE")
     doc.styles["Normal"].element.get_or_add_rPr().append(idioma)
     pie = s.footer.paragraphs[0]
-    texto(pie, f"Patrones EsSalud: {ESPECIALIDAD}  ·  Página ", size=9, color=GRIS)
+    texto(pie, f"Patrones EsSalud: {nombre_esp}  ·  Página ", size=9, color=GRIS)
     campo(pie, "PAGE")
 
     dudosos = [p for p in patrones if p["alerta"] or p["ia"]]
     top = sorted((p for p in patrones if nivel(p) == "★★★"), key=lambda p: -p["n"])
-    doc.add_paragraph(f"Patrones EsSalud: {ESPECIALIDAD}", style="Title")
+    doc.add_paragraph(f"Patrones EsSalud: {nombre_esp}", style="Title")
     doc.add_paragraph(f"{len(patrones)} patrones del tipo «pistas → pensar en tal respuesta», sacados de exámenes anteriores. "
                       "Necesitan una revisión médica antes de estudiarlos.")
     doc.add_heading("Cómo revisar", 1)
@@ -127,14 +133,15 @@ def documento(patrones, cfg):
         doc.add_paragraph(x, style="List Number")
     doc.add_heading("Qué significa cada marca", 1)
     for a, b in (("★★★", "cayó en 4 exámenes o más."), ("★★", "cayó en 2 o 3 exámenes."), ("★", "se vio una sola vez o no tiene año."),
-                 ("2017?", "año no confirmado."), ("Fondo naranja", "clave dudosa, contradictoria o resuelta con IA.")):
+                 ("2017?", "año no confirmado."), ("Fondo naranja", "clave dudosa, contradictoria o resuelta con IA."),
+                 ("Guía actual", "lo que recomienda hoy una guía clínica cuando difiere de la clave.")):
         q = doc.add_paragraph(style="List Bullet")
         texto(q, a + ": ", bold=True)
         texto(q, b)
     doc.add_paragraph("Las claves vienen de academias; ninguna es oficial. Los años son aproximados, "
                       "por eso dos años seguidos cuentan como un solo examen.")
     doc.add_heading("Cómo pregunta EsSalud", 1)
-    for x in cfg["estilo_examen"]:
+    for x in esp["estilo_examen"]:
         q = doc.add_paragraph(style="List Bullet")
         for i, parte in enumerate(re.sub(r"^\d+\. ", "", x).replace(" %", "\u00a0%").split("**")):
             texto(q, parte, bold=bool(i % 2))
@@ -160,12 +167,18 @@ def documento(patrones, cfg):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description="Genera el Word de revisión.")
+    ap.add_argument("especialidad", help="campo `salida` de la configuración, por ejemplo cirugia")
     ap.add_argument("--base", type=pathlib.Path, default=ROOT)
     ap.add_argument("--salida", type=pathlib.Path, help="otro archivo, para no pisar uno con anotaciones")
     args = ap.parse_args()
     base = args.base
-    patrones, _, cfg = cargar(base)
-    salida = args.salida or base / "guias/essalud/revision-ginecologia-obstetricia.docx"
+    especialidades = {e["salida"]: e for e in cargar(base)[0]}
+    if args.especialidad not in especialidades:
+        ap.error("especialidades disponibles: " + ", ".join(especialidades))
+    esp = especialidades[args.especialidad]
+    salida = args.salida or base / f"guias/essalud/revision-{esp['salida']}.docx"
+    if salida.exists():
+        ap.error(f"{salida} ya existe y puede tener anotaciones: usa --salida con otro nombre")
     salida.parent.mkdir(parents=True, exist_ok=True)
-    documento(patrones, cfg).save(salida)
-    print(f"{len(patrones)} patrones -> {salida}")
+    documento(esp).save(salida)
+    print(f"{len(esp['patrones'])} patrones -> {salida}")

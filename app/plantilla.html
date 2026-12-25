@@ -49,6 +49,7 @@ label { display: block; font-weight: 600; margin: 1rem 0 .3rem; }
 .respuesta { display: grid; grid-template-columns: 1.5rem 1fr; margin: .9rem 0 0; padding-top: .9rem; border-top: 1px solid var(--linea); font-size: 1.3rem; line-height: 1.3; font-weight: 700; color: var(--marca); }
 .respuesta::before { content: "→"; }
 .aviso { background: var(--aviso-fondo); color: var(--aviso); border-radius: .6rem; padding: .6rem .8rem; font-size: .95rem; }
+.guia { background: var(--marca-suave); border-radius: .6rem; padding: .6rem .8rem; font-size: .95rem; }
 .lista .pistas, .lista .respuesta { font-size: 1.05rem; }
 .barra { height: .5rem; border-radius: 1rem; background: var(--linea); overflow: hidden; }
 .barra i { display: block; height: 100%; background: var(--marca); }
@@ -71,7 +72,7 @@ nav button[aria-current="page"] { color: var(--marca); border-top-color: var(--m
 "use strict";
 const { titulo, clave, patrones } = JSON.parse(document.getElementById("datos").textContent);
 const porId = new Map(patrones.map((p) => [p.id, p]));
-const temas = [...new Set(patrones.map((p) => p.tema))];
+const especialidades = [...new Set(patrones.map((p) => p.esp))];
 const vista = document.getElementById("vista");
 const DIAS = [0, 1, 3, 7, 14, 30]; // espera según cuántas veces seguidas la supo
 const DOMINADA = 3;
@@ -100,23 +101,32 @@ function h(tipo, atributos = {}, ...hijos) {
 }
 const simple = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const estrellas = (p) => h("span", { class: "estrellas", role: "img", "aria-label": `${p.nivel} de 3 estrellas` }, "★".repeat(p.nivel));
-const dudoso = (p) => p.avisos.length > 0;
+const dudoso = (p) => (p.alerta ? 2 : p.ia ? 1 : 0);
 function pintar(...hijos) {
   vista.replaceChildren(...hijos.flat(Infinity).filter(Boolean));
   if (!guarda) vista.prepend(h("p", { class: "aviso" }, "Este navegador no permite guardar tu avance. Se perderá al cerrar la página."));
   window.scrollTo(0, 0);
 }
+const lugar = (p) => (especialidades.length > 1 ? `${p.esp} · ${p.tema}` : p.tema);
 const pistas = (p) => h("ul", { class: "pistas" }, p.pistas.split(" + ").map((x) => h("li", {}, h("span", {}, x))));
 const solucion = (p) => [
   h("p", { class: "respuesta" }, h("span", {}, p.respuesta)),
   p.distincion && h("p", {}, h("strong", {}, "No confundir: "), p.distincion),
-  p.avisos.length > 0 && h("p", { class: "aviso" }, h("strong", {}, "Clave dudosa: "), p.avisos.join(" ")),
-  h("p", { class: "suave" }, estrellas(p), ` Cayó: ${p.cayo} · ${p.id}`),
+  p.alerta && h("p", { class: "aviso" }, h("strong", {}, "Clave dudosa: "), p.alerta),
+  p.guia && h("p", { class: "guia" }, h("strong", {}, "Guía actual: "), p.guia, h("span", { class: "suave" }, " En el examen, responde según la clave.")),
+  h("p", { class: "suave" }, estrellas(p), ` Cayó: ${p.cayo} · ${p.id}`, p.ia && " · Clave resuelta con IA"),
 ];
 
 // ---- Estudiar
 let filtro = { tema: "", repetidos: false };
-const elegidos = () => patrones.filter((p) => (!filtro.tema || p.tema === filtro.tema) && (!filtro.repetidos || p.nivel > 1));
+if (!especialidades.includes(estado.esp)) estado.esp = "";
+const deEspecialidad = () => patrones.filter((p) => !estado.esp || p.esp === estado.esp);
+// Con una sola especialidad no hay nada que elegir.
+const selectorEspecialidad = (pintarSeccion) => especialidades.length > 1 && [
+  h("label", { for: "esp" }, "Especialidad"),
+  h("select", { id: "esp", onchange: (e) => { estado.esp = e.target.value; filtro.tema = ""; guardar(); pintarSeccion(); document.getElementById("esp").focus(); } },
+    h("option", { value: "" }, "Todas"), especialidades.map((x) => h("option", { value: x, selected: x === estado.esp }, x)))];
+const elegidos = () => deEspecialidad().filter((p) => (!filtro.tema || p.tema === filtro.tema) && (!filtro.repetidos || p.nivel > 1));
 function pendientes() {
   const lista = elegidos(), dia = hoy();
   const repaso = lista.filter((p) => estado.cajas[p.id]?.vence <= dia).sort((a, b) => estado.cajas[a.id].vence - estado.cajas[b.id].vence);
@@ -128,13 +138,17 @@ const dominados = (lista) => lista.filter((p) => estado.cajas[p.id]?.caja >= DOM
 function estudiar() {
   const { repaso, nuevos } = pendientes();
   const cola = [...repaso, ...nuevos].slice(0, POR_SESION);
-  const total = dominados(patrones);
+  const suyos = deEspecialidad(), total = dominados(suyos);
+  // Con «Todas» se agrupa por especialidad: la lista de temas sería demasiado larga.
+  const porTema = estado.esp || especialidades.length === 1, grupo = (p) => (porTema ? p.tema : p.esp);
+  const grupos = [...new Set(suyos.map(grupo))];
   const selector = h("select", { id: "tema", onchange: (e) => { filtro.tema = e.target.value; estudiar(); document.getElementById("tema").focus(); } },
-    h("option", { value: "" }, "Todos los temas"), temas.map((t) => h("option", { value: t, selected: t === filtro.tema }, t)));
+    h("option", { value: "" }, "Todos los temas"), grupos.map((t) => h("option", { value: t, selected: t === filtro.tema }, t)));
   pintar(
     h("h1", {}, titulo),
     h("p", { class: "suave" }, "Lee las pistas, piensa la respuesta y luego compruébala."),
-    h("label", { for: "tema" }, "Tema"), selector,
+    selectorEspecialidad(estudiar),
+    porTema && [h("label", { for: "tema" }, "Tema"), selector],
     h("label", { class: "casilla" }, h("input", { type: "checkbox", id: "rep", checked: filtro.repetidos,
       onchange: (e) => { filtro.repetidos = e.target.checked; estudiar(); document.getElementById("rep").focus(); } }), "Solo los que cayeron en 2 exámenes o más"),
     cola.length
@@ -144,10 +158,10 @@ function estudiar() {
       : h("div", { class: "hoja" }, h("p", {}, "Por hoy no te toca repasar nada aquí. Vuelve mañana o elige otro tema."),
           h("button", { class: "ancho", onclick: () => sesion(elegidos().sort((a, b) => estado.cajas[a.id].caja - estado.cajas[b.id].caja).slice(0, POR_SESION)) }, "Repasar de todos modos")),
     h("p", { class: "suave" }, `${repaso.length} por repasar hoy · ${nuevos.length} sin ver`),
-    h("h2", {}, `Dominas ${total} de ${patrones.length}`),
+    h("h2", {}, `Dominas ${total} de ${suyos.length}`),
     h("p", { class: "suave" }, `Un patrón queda dominado cuando lo sabes ${DOMINADA} veces seguidas, en días distintos.`),
-    temas.map((t) => {
-      const lista = patrones.filter((p) => p.tema === t), n = dominados(lista);
+    grupos.map((t) => {
+      const lista = suyos.filter((p) => grupo(p) === t), n = dominados(lista);
       return h("div", { class: "tema" }, h("div", { class: "fila" }, h("span", {}, t), h("span", { class: "suave" }, `${n}/${lista.length}`)),
         h("div", { class: "barra", "aria-hidden": "true" }, h("i", { style: `width:${(100 * n) / lista.length}%` })));
     }),
@@ -185,7 +199,7 @@ function sesion(cola) {
       detalle.hidden = false;
       const si = h("button", { class: "principal", onclick: () => responder(p, true) }, "La sabía");
       // El tema sale con la respuesta: antes la delataría.
-      detalle.append(...solucion(p).filter(Boolean), h("p", { class: "suave" }, p.tema), h("div", { class: "dos" }, h("button", { onclick: () => responder(p, false) }, "No la sabía"), si), corregir(p));
+      detalle.append(...solucion(p).filter(Boolean), h("p", { class: "suave" }, lugar(p)), h("div", { class: "dos" }, h("button", { onclick: () => responder(p, false) }, "No la sabía"), si), corregir(p));
       si.focus({ preventScroll: true });
       teclas = { 1: () => responder(p, false), 2: () => responder(p, true) };
     };
@@ -211,7 +225,7 @@ function sesion(cola) {
 }
 
 // ---- Buscar
-const ficha = (p) => h("article", { class: "hoja lista" }, h("div", { class: "suave" }, p.tema), pistas(p), solucion(p));
+const ficha = (p) => h("article", { class: "hoja lista" }, h("div", { class: "suave" }, lugar(p)), pistas(p), solucion(p));
 let consulta = "";
 function buscar() {
   const zona = h("div"), cuenta = h("p", { class: "suave", "aria-live": "polite" });
@@ -257,8 +271,9 @@ function resumen() {
 }
 function revisar() {
   teclas = null;
-  const faltan = patrones.filter((p) => !estado.revision[p.id]).sort((a, b) => dudoso(b) - dudoso(a) || b.nivel - a.nivel);
-  const p = faltan[0], lista = correcciones(), hechos = patrones.length - faltan.length;
+  const suyos = deEspecialidad();
+  const faltan = suyos.filter((p) => !estado.revision[p.id]).sort((a, b) => dudoso(b) - dudoso(a) || b.nivel - a.nivel);
+  const p = faltan[0], lista = correcciones(), hechos = suyos.length - faltan.length;
   const aviso = h("p", { class: "suave", role: "status" });
   const zona = h("div");
   const copiar = async () => {
@@ -273,14 +288,15 @@ function revisar() {
   };
   pintar(
     h("h1", {}, "Revisar"),
-    h("p", { class: "suave" }, `${hechos} de ${patrones.length} revisados. Primero salen los de clave dudosa.`),
-    h("div", { class: "barra", "aria-hidden": "true" }, h("i", { style: `width:${(100 * hechos) / patrones.length}%` })),
-    p ? h("section", { class: "hoja" }, h("div", { class: "suave" }, p.tema), pistas(p), solucion(p),
+    h("p", { class: "suave" }, `${hechos} de ${suyos.length} revisados. Primero salen los de clave dudosa.`),
+    selectorEspecialidad(revisar),
+    h("div", { class: "barra", "aria-hidden": "true" }, h("i", { style: `width:${(100 * hechos) / suyos.length}%` })),
+    p ? h("section", { class: "hoja" }, h("div", { class: "suave" }, lugar(p)), pistas(p), solucion(p),
       h("div", { class: "dos" },
         h("button", { onclick: () => { zona.replaceChildren(formulario(p, revisar)); zona.querySelector("textarea").focus(); } }, "Corregir"),
         h("button", { class: "principal", onclick: () => { estado.revision[p.id] = { estado: "bien" }; guardar(); revisar(); } }, "Está bien")), zona)
-      : h("p", {}, "Revisaste todos los patrones."),
-    hechos > 0 && [h("h2", {}, "Enviar la revisión"),
+      : h("p", {}, "Ya revisaste todos estos patrones."),
+    Object.keys(estado.revision).length > 0 && [h("h2", {}, "Enviar la revisión"),
       h("div", { class: "dos" }, h("button", { onclick: copiar }, "Copiar"),
         navigator.share && h("button", { onclick: () => navigator.share({ text: resumen() }).catch(() => {}) }, "Compartir")), aviso],
     lista.length > 0 && [h("h2", {}, `Correcciones (${lista.length})`), lista.map((x) => h("div", { class: "tema" },
@@ -306,7 +322,7 @@ document.addEventListener("keydown", (e) => { // 1 y 2 también con un botón en
   if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || !e.target.closest("button") || !["1", "2"].includes(e.key)) return;
   teclas?.[e.key]?.();
 });
-for (const p of patrones) p.texto = simple([p.id, p.tema, p.pistas, p.respuesta, p.distincion || ""].join(" "));
+for (const p of patrones) p.texto = simple([p.id, p.esp, p.tema, p.pistas, p.respuesta, p.distincion || ""].join(" "));
 document.title = titulo;
 ir("estudiar");
 </script>
