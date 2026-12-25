@@ -1,11 +1,13 @@
 # Datos de terceros y derivados: nunca se suben
-data/
+/data/
+/ejemplos/demo/data/proc/
 
 # Contenido del producto: solo se publica la muestra de ejemplos/
-guias/
+/guias/
+/ejemplos/demo/guias/
 
 # Reglas propias de cada fuente (usa config/essalud.ejemplo.json)
-config/essalud.json
+/config/essalud.json
 
 # Python
 __pycache__/

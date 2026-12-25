@@ -1,0 +1,13 @@
+[
+  {
+    "id": "DEMO-101",
+    "tema": "Abdomen agudo",
+    "pistas": "Dolor que empieza en el ombligo + baja a la derecha",
+    "respuesta": "Apendicitis aguda",
+    "distincion": null,
+    "alerta": null,
+    "preguntas": [
+      "ESS_BASE_CIRU_001"
+    ]
+  }
+]

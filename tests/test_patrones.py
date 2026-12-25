@@ -1,0 +1,149 @@
+"""Pruebas con los datos inventados de ejemplos/demo. Uso: python -m unittest discover tests"""
+import contextlib, io, json, pathlib, shutil, sys, tempfile, unittest
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+import app, cruzar, guia  # noqa: E402
+
+CFG = json.loads((ROOT / "ejemplos/demo/config/essalud.json").read_text(encoding="utf-8"))
+
+
+def ap(fuente, anio):
+    return {"fuente": fuente, "anio": anio}
+
+
+def reg(anios, inciertos=()):
+    return {"anios_ajustados": list(anios), "anios_inciertos": list(inciertos)}
+
+
+class Anios(unittest.TestCase):
+    def test_resta_un_anio_solo_en_los_anios_configurados(self):
+        self.assertEqual(cruzar.resumen([ap("academia_a", 2019)], CFG)["anios_ajustados"], [2018])
+        self.assertEqual(cruzar.resumen([ap("academia_a", 2020)], CFG)["anios_ajustados"], [2020])
+        self.assertEqual(cruzar.resumen([ap("banco_base", 2019)], CFG)["anios_ajustados"], [2019])
+
+    def test_anio_incierto_se_confirma_con_otra_fuente(self):
+        self.assertEqual(cruzar.resumen([ap("academia_a", 2023)], CFG)["anios_inciertos"], [2023])
+        self.assertEqual(cruzar.resumen([ap("academia_a", 2023), ap("banco_base", 2023)], CFG)["anios_inciertos"], [])
+
+    def test_etiqueta_erronea_solo_se_descarta_si_otra_fuente_la_contradice(self):
+        self.assertEqual(cruzar.resumen([ap("academia_b", 2016), ap("banco_base", 2009)], CFG)["anios_ajustados"], [2009])
+        self.assertEqual(cruzar.resumen([ap("academia_b", 2016)], CFG)["anios_ajustados"], [2016])
+
+
+class Conteo(unittest.TestCase):
+    def test_anios_seguidos_cuentan_como_un_examen(self):
+        self.assertEqual(guia.minimo([reg([2016, 2017])])[2], 1)
+        self.assertEqual(guia.minimo([reg([2016]), reg([2018])])[2], 2)
+
+    def test_tres_anios_seguidos_son_al_menos_dos_examenes(self):
+        self.assertEqual(guia.minimo([reg([2016, 2017, 2018])])[2], 2)
+
+    def test_anio_incierto_usa_el_conteo_mas_bajo(self):
+        self.assertEqual(guia.minimo([reg([2011]), reg([2013], [2013])])[2], 1)
+
+    def test_sin_anio(self):
+        ex, inc, n = guia.minimo([reg([])])
+        self.assertEqual((n, guia.lista({"ex": ex, "inc": inc})), (0, "sin año"))
+
+
+class Parecido(unittest.TestCase):
+    def test_ignora_tildes_y_mayusculas(self):
+        self.assertEqual(cruzar.words("ATONÍA Uterina"), cruzar.words("atonia uterina"))
+
+    def test_mismo_enunciado_con_otras_alternativas_no_es_equivalente(self):
+        self.assertFalse(cruzar.es_equivalente((1.0, 0.0, "x")))
+        self.assertTrue(cruzar.es_equivalente((0.7, 0.9, "x")))
+
+
+class Demo(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.base = pathlib.Path(tmp.name) / "demo"
+        shutil.copytree(ROOT / "ejemplos/demo", self.base, ignore=shutil.ignore_patterns("proc", "guias"))
+        with contextlib.redirect_stdout(io.StringIO()):
+            cruzar.main(["--base", str(self.base)])
+
+    def test_une_repetidas_y_separa_las_sueltas(self):
+        datos = json.loads((self.base / "data/proc/apariciones.json").read_text(encoding="utf-8"))
+        self.assertEqual(datos["preguntas"]["ESS_BASE_OBST_001"]["anios_ajustados"], [2018])
+        self.assertEqual(datos["preguntas"]["ESS_BASE_OBST_002"]["anios_ajustados"], [2009])
+        self.assertEqual(datos["preguntas"]["ESS_BASE_OBST_003"]["anios_ajustados"], [2012, 2018])
+        self.assertEqual([s["rid"] for s in datos["sueltas"]], ["ESS_AA_OBST_003"])
+
+    def test_genera_la_guia(self):
+        with contextlib.redirect_stdout(io.StringIO()):
+            guia.main(["--base", str(self.base)])
+        texto = (self.base / "guias/essalud/ginecologia-obstetricia.md").read_text(encoding="utf-8")
+        self.assertIn("**5 patrones** sacados de 5 de las 6 preguntas", texto)
+        self.assertIn("Desprendimiento prematuro de placenta** ★★ · DEMO-001", texto)
+        self.assertIn("Placenta previa** ★ 🤖 · DEMO-002", texto)
+        self.assertIn("Evidencia: 2018, 2023?", texto)
+        self.assertIn("- 📘 Guía actual: Texto inventado", texto)
+
+    def test_cada_especialidad_tiene_su_guia(self):
+        with contextlib.redirect_stdout(io.StringIO()):
+            guia.main(["--base", str(self.base)])
+        texto = (self.base / "guias/essalud/cirugia.md").read_text(encoding="utf-8")
+        self.assertIn("**1 patrones** sacados de 1 de las 1 preguntas", texto)
+        self.assertNotIn("DEMO-001", texto)
+
+    def test_falla_si_dos_especialidades_repiten_un_codigo(self):
+        ruta = self.base / "data/patrones/essalud/cir.json"
+        ruta.write_text(ruta.read_text(encoding="utf-8").replace("DEMO-101", "DEMO-001"), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "repetidos: .*DEMO-001"):
+            guia.cargar(self.base)
+
+    def test_la_guia_actual_no_cambia_la_respuesta(self):
+        patrones = {p["id"]: p for p in app.datos(guia.cargar(self.base)[0])["patrones"]}
+        self.assertEqual(patrones["DEMO-004"]["respuesta"], "Atonía uterina")
+        self.assertIn("Texto inventado", patrones["DEMO-004"]["guia"])
+        self.assertIsNone(patrones["DEMO-001"]["guia"])
+        self.assertEqual(patrones["DEMO-101"]["esp"], "Cirugía")
+
+    def test_falla_si_un_id_no_existe(self):
+        ruta = self.base / "data/patrones/essalud/gyo.json"
+        patrones = json.loads(ruta.read_text(encoding="utf-8"))
+        patrones[0]["preguntas"].append("ESS_NO_EXISTE_001")
+        ruta.write_text(json.dumps(patrones), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "ESS_NO_EXISTE_001"):
+            guia.cargar(self.base)
+
+    def cambiar_revision(self, valor):
+        """Cambia la revisión de una pregunta de DEMO-001, que es ★★."""
+        ruta = self.base / "data/patrones/essalud/gyo.json"
+        patrones = json.loads(ruta.read_text(encoding="utf-8"))
+        patrones[0]["revision"]["ESS_AA_OBST_001"] = valor
+        ruta.write_text(json.dumps(patrones), encoding="utf-8")
+
+    def test_falla_si_un_patron_repetido_tiene_preguntas_sin_revisar(self):
+        for valor in ("", "distinta: "):
+            self.cambiar_revision(valor)
+            with self.assertRaisesRegex(ValueError, "DEMO-001: falta revisar ESS_AA_OBST_001"):
+                guia.cargar(self.base)
+
+    def test_no_cuenta_una_pregunta_que_pide_otra_cosa(self):
+        self.cambiar_revision("distinta: pide la conducta")
+        salida = io.StringIO()
+        with contextlib.redirect_stdout(salida):
+            guia.main(["--base", str(self.base)])
+        self.assertIn("No cuenta en DEMO-001 ★: ESS_AA_OBST_001, pide la conducta", salida.getvalue())
+
+    def test_genera_la_app_sin_datos_de_las_preguntas(self):
+        with contextlib.redirect_stdout(io.StringIO()):
+            app.main(["--base", str(self.base)])
+        html = (self.base / "guias/essalud/app/index.html").read_text(encoding="utf-8")
+        self.assertIn('"id":"DEMO-005"', html)
+        self.assertNotIn("__DATOS__", html)
+        for privado in ("ESS_", "OBST_00", "CIRU_00", "academia_a", "banco_base"):
+            self.assertNotIn(privado, html)
+
+    def test_un_texto_no_puede_cerrar_el_script_de_la_app(self):
+        especialidades = guia.cargar(self.base)[0]
+        especialidades[0]["patrones"][0]["pistas"] = "</script><b>"
+        self.assertNotIn("</script><b>", app.pagina(especialidades))
+
+
+if __name__ == "__main__":
+    unittest.main()

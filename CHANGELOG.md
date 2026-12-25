@@ -1,0 +1,22 @@
+# Changelog
+
+Este archivo sigue el formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa [versionado semántico](https://semver.org/lang/es/).
+
+## [0.1.0] - 2026-12-24
+
+Primera versión: piloto con el examen de internado de EsSalud.
+
+### Added
+
+- Cruce de fuentes que detecta preguntas repetidas con otra redacción y alinea los años.
+- Guía en Markdown con patrones «pistas → respuesta», número mínimo de exámenes y avisos de clave dudosa.
+- Revisión obligatoria de la evidencia en los patrones que se repiten.
+- App de estudio en una sola página, que funciona sin internet, con repaso espaciado, búsqueda y revisión.
+- Varias especialidades: Ginecología y Obstetricia (239 patrones) y Cirugía (295 patrones).
+- Nota «Guía actual» cuando una guía clínica vigente difiere de la clave del examen.
+- Exportación a Word para que otra persona revise los patrones.
+- Datos inventados de demostración y pruebas automáticas.
+
+Las preguntas, los patrones reales y las guías completas no se incluyen en el repositorio.
+
+[0.1.0]: https://github.com/zumaetaadriel2/patrones-ia/releases/tag/v0.1.0
