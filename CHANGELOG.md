@@ -7,6 +7,8 @@ Este archivo sigue el formato de [Keep a Changelog](https://keepachangelog.com/e
 ### Added
 
 - Pediatría (268 patrones).
+- Las demás especialidades del examen: 14 áreas nuevas y 892 patrones. En total son 17 áreas, 1694 patrones y 301 fijas.
+- Una guía puede reunir varias especialidades pequeñas (`incluye` en la configuración).
 - Hoja de Word solo con las fijas: los patrones que cayeron en 2 exámenes o más.
 
 ### Changed

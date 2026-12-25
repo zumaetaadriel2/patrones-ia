@@ -9,7 +9,8 @@ Cada patrón ★★ o ★★★ debe llevar en `revision` todas sus preguntas, c
 Las distintas quedan como evidencia, pero no cuentan para las estrellas.
 
 `guia` es opcional: lo que dice una guía clínica vigente cuando difiere de la clave. No cambia la respuesta.
-Las especialidades se declaran en `especialidades` de config/essalud.json.
+Las especialidades se declaran en `especialidades` de config/essalud.json. Una guía puede reunir varias:
+`incluye` lista los nombres que tienen esas preguntas en los datos.
 """
 import argparse, itertools, json, pathlib, re, sys
 
@@ -128,8 +129,9 @@ def cargar(base):
 def markdown(esp, preguntas, cfg, en_otras=frozenset()):
     """`en_otras`: ID de preguntas que ya están en un patrón de otra especialidad."""
     patrones, nombre = esp["patrones"], esp["nombre"]
+    nombres = esp.get("incluye", [nombre])
     total = {i for i, q in preguntas.items()
-             if q["extra"]["atribuida_a_examen_real"] and q["especialidad"] == nombre}
+             if q["extra"]["atribuida_a_examen_real"] and q["especialidad"] in nombres}
     usadas = {i for p in patrones for i in p["ids"]}
     n = {k: sum(nivel(p) == k for p in patrones) for k in ("★★★", "★★", "★")}
     anios = [preguntas[i]["anio"] for i in total if preguntas[i]["anio"]]
