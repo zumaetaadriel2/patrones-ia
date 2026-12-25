@@ -9,6 +9,11 @@ from guia import ROOT, cargar, limpio, lista, nivel
 PLANTILLA = ROOT / "app/plantilla.html"
 
 
+def anios(p):
+    """Años en que cayó, para practicar un examen. Vacío si ninguna pregunta lo confirma."""
+    return [y for grupo in p["ex"] for y in grupo] if p["n"] else []
+
+
 def datos(especialidades):
     """Solo lo que se muestra: ni preguntas, ni sus ID, ni nombres de academias."""
     return {
@@ -17,7 +22,8 @@ def datos(especialidades):
         "patrones": [{"id": p["id"], "esp": e["nombre"], "tema": p["tema"], "pistas": p["pistas"],
                       "respuesta": p["respuesta"], "distincion": limpio(p["distincion"]) if p["distincion"] else None,
                       "alerta": limpio(p["alerta"]) if p["alerta"] else None, "guia": p.get("guia"), "ia": p["ia"],
-                      "nivel": len(nivel(p)), "n": p["n"], "cayo": lista(p)} for e in especialidades for p in e["patrones"]],
+                      "nivel": len(nivel(p)), "n": p["n"], "anios": anios(p),
+                      "inciertos": sorted(set(anios(p)) & p["inc"]), "cayo": lista(p)} for e in especialidades for p in e["patrones"]],
     }
 
 

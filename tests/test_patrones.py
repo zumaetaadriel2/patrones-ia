@@ -184,6 +184,13 @@ class Demo(unittest.TestCase):
         contados = {p["id"]: p["n"] for e in especialidades for p in e["patrones"]}
         self.assertEqual({p["id"]: p["n"] for p in app.datos(especialidades)["patrones"]}, contados)
 
+    def test_la_app_lleva_los_anios_de_cada_patron_solo_si_estan_confirmados(self):
+        patron = {"ex": [[2016, 2017], [2023]], "inc": {2023}, "n": 2}
+        self.assertEqual(app.anios(patron), [2016, 2017, 2023])
+        self.assertEqual(app.anios({**patron, "n": 0}), [])
+        for p in app.datos(guia.cargar(self.base)[0])["patrones"]:
+            self.assertLessEqual(set(p["inciertos"]), set(p["anios"]))
+
     def test_un_texto_no_puede_cerrar_el_script_de_la_app(self):
         especialidades = guia.cargar(self.base)[0]
         especialidades[0]["patrones"][0]["pistas"] = "</script><b>"

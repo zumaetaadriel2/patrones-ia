@@ -101,7 +101,9 @@ Crea `ejemplos/demo/guias/essalud/app/index.html`, que se abre con doble clic y 
 - **Tarjeta**: muestra las pistas y luego la respuesta. Lo que se falla vuelve en la misma sesión, y lo que se sabe, a los 1, 3, 7, 14 y 30 días.
 - **Las que fallé**: se repasan aparte, hasta saberlas otro día.
 - **Áreas**: el avance de cada área y de cada tema; al tocar uno, se estudia solo ese. Se puede ver solo las fijas o todos los patrones.
-- **Buscar**: por pista, enfermedad o código, sin importar tildes.
+- **Practicar › Exámenes**: lo que cayó cada año, completo o por área.
+- **Practicar › Simulacro**: con o sin tiempo; mezcla, típico (lo que más viene) o atípico (lo que casi no sale); tarjetas nuevas, al azar o ya vistas; y filtros por área, tema, año y fijas. Al final muestra el resultado por área.
+- **Practicar › Buscar**: por pista, enfermedad o código, sin importar tildes, y practicar lo encontrado.
 - **Revisar** (desde Hoy): marca cada patrón como correcto o por corregir, y copia el resultado para enviarlo.
 
 El avance se guarda solo en ese navegador. La página no incluye las preguntas ni sus fuentes.
