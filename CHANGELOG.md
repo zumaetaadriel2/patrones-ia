@@ -6,7 +6,7 @@ Este archivo sigue el formato de [Keep a Changelog](https://keepachangelog.com/e
 
 ### Added
 
-- Exportación a Anki: un CSV con todos los patrones como pregunta y respuesta, con la pepa, la trampa y los avisos de cada clave. Primero salen los que más se repiten.
+- Exportación a Anki, con un mazo por curso: todos los patrones como pregunta y respuesta, con la pepa, la trampa y los avisos de cada clave. Primero salen los que más se repiten.
 
 ## [0.2.0] - 2026-12-25
 
