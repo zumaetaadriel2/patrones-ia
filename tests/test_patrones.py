@@ -180,6 +180,13 @@ class Demo(unittest.TestCase):
         self.assertEqual(app.trampa({"distincion": "Trampas: alcalosis"}), "Alcalosis")
         self.assertIsNone(app.trampa({"distincion": None}))
 
+    def test_la_app_lleva_que_marcar_y_avisa_de_la_trampa_sin_revisar(self):
+        especialidades = guia.cargar(self.base)[0]
+        especialidades[0]["patrones"][0].update(marca="La primera, si está", trampa_ia=True)
+        uno, *resto = app.datos(especialidades)["patrones"]
+        self.assertEqual((uno["marca"], uno["trampa_ia"]), ("La primera, si está", True))
+        self.assertTrue(all(p["marca"] is None and p["trampa_ia"] is False for p in resto))
+
     def test_deja_el_worker_junto_a_la_carpeta_de_la_app(self):
         with contextlib.redirect_stdout(io.StringIO()):
             app.main(["--base", str(self.base)])

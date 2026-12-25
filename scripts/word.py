@@ -86,8 +86,10 @@ def tabla(doc, patrones):
         texto(b.paragraphs[0], p["respuesta"], bold=True, color=AZUL)
         if p["distincion"]:
             q = b.add_paragraph()
-            texto(q, "No confundir: ", italic=True, size=10, color=GRIS)
-            texto(q, limpio(p["distincion"]), size=10, color=GRIS)
+            texto(q, "Trampa: ", italic=True, size=10, color=GRIS)
+            texto(q, limpio(p["distincion"]) + (" (escrita con IA, sin revisar)" if p.get("trampa_ia") else ""), size=10, color=GRIS)
+        if p.get("marca"):
+            texto(b.add_paragraph(), "Qué marcar: " + p["marca"], size=10, color=ROJO)
         aviso = [limpio(p["alerta"])] if p["alerta"] else []
         if p["ia"]:
             aviso.append("La clave la resolvió una IA; ninguna academia la traía.")
@@ -153,6 +155,8 @@ def hoja_fijas(especialidades):
             a, b, c = fila.cells
             texto(a.paragraphs[0], p["pistas"])
             texto(b.paragraphs[0], p["respuesta"], bold=True, color=AZUL)
+            if p.get("marca"):
+                texto(b.add_paragraph(), "Qué marcar: " + p["marca"], size=10, color=ROJO)
             if p["alerta"]:
                 texto(b.add_paragraph(), "Clave dudosa: " + limpio(p["alerta"]), size=10, color=ROJO)
             if p.get("guia"):

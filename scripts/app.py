@@ -27,7 +27,8 @@ def datos(especialidades):
         "clave": "patrones-essalud",  # si cambia, se pierde el avance guardado
         "patrones": [{"id": p["id"], "esp": e["nombre"], "tema": p["tema"], "pistas": p["pistas"],
                       "respuesta": p["respuesta"], "distincion": trampa(p),
-                      "alerta": limpio(p["alerta"]) if p["alerta"] else None, "guia": p.get("guia"), "ia": p["ia"],
+                      "alerta": limpio(p["alerta"]) if p["alerta"] else None, "marca": p.get("marca"), "guia": p.get("guia"),
+                      "ia": p["ia"], "trampa_ia": p.get("trampa_ia", False),
                       "nivel": len(nivel(p)), "n": p["n"], "anios": anios(p),
                       "inciertos": sorted(set(anios(p)) & p["inc"]), "cayo": lista(p)} for e in especialidades for p in e["patrones"]],
     }

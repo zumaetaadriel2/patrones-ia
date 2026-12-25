@@ -138,7 +138,7 @@ function h(tipo, atributos = {}, ...hijos) {
   return e;
 }
 const simple = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-const dudoso = (p) => (p.alerta ? 2 : p.ia ? 1 : 0);
+const dudoso = (p) => (p.alerta ? 2 : p.ia || p.trampa_ia ? 1 : 0);
 function pintar(...hijos) {
   vista.replaceChildren(...hijos.flat(Infinity).filter(Boolean));
   if (!guarda) vista.prepend(h("p", { class: "aviso" }, "Este navegador no permite guardar tu avance. Se perderá al cerrar la página."));
@@ -150,8 +150,8 @@ const pistas = (p) => h("p", { class: "formula" }, rotulo("FÓRMULA"), p.pistas)
 const veces = (p) => (p.n > 1 ? `Cayó en ${p.n} exámenes` : p.n ? "Cayó en 1 examen" : "Sin examen confirmado");
 const solucion = (p, alCorregir) => [
   h("p", { class: "respuesta" }, rotulo("RESPUESTA"), p.respuesta),
-  p.distincion && h("p", { class: "trampa" }, rotulo("TRAMPA"), p.distincion),
-  p.alerta && h("p", { class: "aviso" }, h("strong", {}, "Clave dudosa: "), p.alerta),
+  p.distincion && h("p", { class: "trampa" }, rotulo("TRAMPA"), p.distincion, p.trampa_ia && h("span", { class: "suave" }, " (Escrita con IA, sin revisar)")),
+  p.alerta && h("p", { class: "aviso" }, p.marca && [h("strong", {}, "Qué marcar: "), p.marca, h("br")], h("strong", {}, "Clave dudosa: "), p.alerta),
   p.guia && h("p", { class: "guia" }, h("strong", {}, "Guía actual: "), p.guia, h("span", { class: "suave" }, " En el examen, responde según la clave.")),
   h("p", { class: "suave" }, veces(p), p.ia && " · Clave resuelta con IA"),
   h("details", {}, h("summary", {}, "Ver detalles"),
@@ -697,7 +697,7 @@ function revisar() {
   pintar(
     h("button", { class: "enlace", onclick: () => history.back() }, "‹ Volver"),
     h("h1", {}, "Revisar"),
-    h("p", { class: "suave" }, `${hechos} de ${suyos.length} revisados. Primero salen los de clave dudosa.`),
+    h("p", { class: "suave" }, `${hechos} de ${suyos.length} revisados. Primero salen los de clave dudosa; después, lo escrito o resuelto con IA.`),
     especialidades.length > 1 && [h("label", { for: "esp" }, "Área"),
       h("select", { id: "esp", style: "margin-bottom:1rem", onchange: (e) => { estado.esp = e.target.value; guardar(); revisar(); document.getElementById("esp").focus(); } },
         h("option", { value: "" }, "Todas"), especialidades.map((x) => h("option", { value: x, selected: x === estado.esp }, x)))],
