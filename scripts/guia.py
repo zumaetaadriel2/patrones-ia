@@ -9,7 +9,8 @@ Cada patrón ★★ o ★★★ debe llevar en `revision` todas sus preguntas, c
 Las distintas quedan como evidencia, pero no cuentan para las estrellas.
 
 `guia` es opcional: lo que dice una guía clínica vigente cuando difiere de la clave. No cambia la respuesta.
-Las especialidades se declaran en `especialidades` de config/essalud.json.
+Las especialidades se declaran en `especialidades` de config/essalud.json. Una guía puede reunir varias:
+`incluye` lista los nombres que tienen esas preguntas en los datos.
 """
 import argparse, itertools, json, pathlib, re, sys
 
@@ -45,6 +46,11 @@ def nivel(p):
     return "★★★" if p["n"] >= 4 else "★★" if p["n"] >= 2 else "★"
 
 
+def fijas(patrones):
+    """Los que cayeron en 2 exámenes o más, primero los más repetidos."""
+    return sorted((p for p in patrones if p["n"] >= 2), key=lambda p: -p["n"])
+
+
 def revisar(p):
     """Errores de revisión: un patrón repetido exige haber comparado cada enunciado con lo que dice el patrón."""
     if p["n"] < 2:
@@ -69,10 +75,11 @@ def lista(p):
 
 def limpio(s):
     """Cambia los ID de pregunta, que no le sirven a quien revisa, por «una pregunta» y «otra»."""
+    empieza_con_id = s.startswith("`")
     s = re.sub(r" \(`[^`]*`\)", "", s)
     nombres = iter(("una pregunta", "otra"))
     s = re.sub(r"`[^`]*`", lambda m: next(nombres, "otra"), s)
-    return s[:1].upper() + s[1:]
+    return s[:1].upper() + s[1:] if empieza_con_id else s  # «pH» no se cambia por «PH»
 
 
 def contar(patrones, preguntas, ap):
@@ -89,7 +96,8 @@ def contar(patrones, preguntas, ap):
             elif i not in p["ids"]:
                 p["ids"].append(i)
         p["ex"], p["inc"], p["n"] = minimo([ap["preguntas"].get(i) or sueltas[i] for i in p["ids"]])
-        p["ia"] = all(i not in preguntas or preguntas[i]["extra"]["clave_resuelta_por"] == "app" for i in p["ids"])
+        p["ia"] = all(preguntas[i]["extra"]["clave_resuelta_por"] == "app" if i in preguntas else not sueltas[i]["resp"]
+                      for i in p["ids"])
     if errores:
         raise ValueError(f"ID inexistentes: {errores}")
     pendientes = [e for p in patrones for e in revisar(p)]
@@ -119,10 +127,12 @@ def cargar(base):
     return especialidades, preguntas, cfg
 
 
-def markdown(esp, preguntas, cfg):
+def markdown(esp, preguntas, cfg, en_otras=frozenset()):
+    """`en_otras`: ID de preguntas que ya están en un patrón de otra especialidad."""
     patrones, nombre = esp["patrones"], esp["nombre"]
+    nombres = esp.get("incluye", [nombre])
     total = {i for i, q in preguntas.items()
-             if q["extra"]["atribuida_a_examen_real"] and q["especialidad"] == nombre}
+             if q["extra"]["atribuida_a_examen_real"] and q["especialidad"] in nombres}
     usadas = {i for p in patrones for i in p["ids"]}
     n = {k: sum(nivel(p) == k for p in patrones) for k in ("★★★", "★★", "★")}
     anios = [preguntas[i]["anio"] for i in total if preguntas[i]["anio"]]
@@ -151,7 +161,9 @@ def markdown(esp, preguntas, cfg):
             o += ["", f"### {tema}"]
         o += ["", f"**{p['pistas']} → {p['respuesta']}** {nivel(p)}{' 🤖' if p['ia'] else ''} · {p['id']}"]
         if p["distincion"]:
-            o.append(f"- No confundir: {p['distincion']}")
+            o.append(f"- Trampa: {p['distincion']}{' (escrita con IA, sin revisar)' if p.get('trampa_ia') else ''}")
+        if p.get("marca"):
+            o.append(f"- ✅ Qué marcar: {p['marca']}")
         if p["alerta"]:
             o.append(f"- ⚠️ {p['alerta']}")
         if p.get("guia"):
@@ -159,10 +171,16 @@ def markdown(esp, preguntas, cfg):
         o.append(f"- Evidencia: {lista(p)} · `{', '.join(i.removeprefix('ESS_') for i in p['ids'])}`")
     o += ["", "## Claves por revisar", ""]
     o += [f"- **{p['pistas']}** ({p['id']}): {p['alerta']}" for p in patrones if p["alerta"]]
-    fuera = sorted(total - usadas)
-    o += ["", "## Preguntas sin patrón", "",
-          f"{len(fuera)} preguntas no entraron en ningún patrón, por ser datos sueltos o de poca utilidad:", "",
-          ", ".join(f"`{i.removeprefix('ESS_')}`" for i in fuera), ""]
+    fuera = sorted(total - usadas - en_otras)
+    ajenas = len((total - usadas) & en_otras)
+    o += ["", "## Preguntas sin patrón", ""]
+    if fuera:
+        o += [f"{len(fuera)} preguntas no entraron en ningún patrón, por ser datos sueltos o de poca utilidad:", "",
+              ", ".join(f"`{i.removeprefix('ESS_')}`" for i in fuera), ""]
+    elif not ajenas:
+        o += ["Ninguna.", ""]
+    if ajenas:
+        o += [f"Preguntas de esta especialidad que ya están en patrones de otra: {ajenas}.", ""]
     return "\n".join(o)
 
 
@@ -181,7 +199,8 @@ def main(argv=None):
                 print(f"{p['id']} {p['pistas'][:80]} => {p['respuesta'][:80]} || " + " ; ".join(dict.fromkeys(claves)))
         salida = args.base / f"guias/essalud/{esp['salida']}.md"
         salida.parent.mkdir(parents=True, exist_ok=True)
-        salida.write_text(markdown(esp, preguntas, cfg), encoding="utf-8", newline="\n")
+        en_otras = {i for e in especialidades if e is not esp for p in e["patrones"] for i in p["ids"]}
+        salida.write_text(markdown(esp, preguntas, cfg, en_otras), encoding="utf-8", newline="\n")
         print(f"{len(patrones)} patrones -> {salida}")
         for p in patrones:
             for i, motivo in distintas(p).items():

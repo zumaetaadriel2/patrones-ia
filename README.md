@@ -23,19 +23,32 @@ Las preguntas de años anteriores circulan en varias recopilaciones que se repit
 
 ## Estado
 
-Versión actual: **0.1.0** ([cambios](CHANGELOG.md)).
+Versión actual: **0.2.0** ([cambios](CHANGELOG.md)).
 
 Piloto con el examen de internado de EsSalud:
 
-| | Ginecología y Obstetricia | Cirugía |
-| --- | ---: | ---: |
-| Preguntas de la especialidad | 474 | 418 |
-| Patrones | 239 | 295 |
-| Patrones vistos en 2 exámenes o más | 70 | 58 |
-| Patrones con clave por revisar | 19 | 35 |
-| Patrones con nota «Guía actual» | 16 | 8 |
+| Área | Preguntas | Patrones | Fijas (2 exámenes o más) | Con clave por revisar | Con nota «Guía actual» |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Ginecología y Obstetricia | 474 | 312 | 71 | 24 | 18 |
+| Cirugía | 418 | 295 | 59 | 35 | 8 |
+| Pediatría | 353 | 268 | 47 | 37 | 11 |
+| Salud Pública | 205 | 152 | 29 | 11 | 1 |
+| Infectología | 121 | 90 | 12 | 3 | 3 |
+| Neumología | 104 | 78 | 13 | 5 | 3 |
+| Gastroenterología | 95 | 69 | 10 | 3 | 1 |
+| Cardiología | 87 | 63 | 9 | 5 | 1 |
+| Neurología | 69 | 51 | 13 | 1 | 0 |
+| Endocrinología | 68 | 49 | 7 | 1 | 1 |
+| Hematología | 61 | 44 | 4 | 1 | 0 |
+| Reumatología | 48 | 41 | 4 | 1 | 2 |
+| Nefrología y Urología | 63 | 47 | 6 | 2 | 1 |
+| Traumatología | 37 | 30 | 6 | 2 | 0 |
+| Piel, Psiquiatría, Ojos y Oído | 64 | 56 | 3 | 1 | 0 |
+| Farmacología | 48 | 36 | 5 | 1 | 0 |
+| Ciencias Básicas | 122 | 86 | 3 | 2 | 0 |
+| **Total** | **2437** | **1767** | **301** | **135** | **50** |
 
-La comparación con guías vigentes está hecha en Ginecología; en Cirugía solo cubre los puntos donde la clave parecía antigua.
+Las áreas pequeñas van juntas en una sola guía. La comparación con guías vigentes está hecha en los primeros 239 patrones de Ginecología; en el resto solo cubre los puntos donde la clave parecía antigua.
 
 Los patrones se redactaron con ayuda de IA (Claude) y están en revisión.
 
@@ -74,7 +87,7 @@ python scripts/guia.py --base ejemplos/demo
 
 Las preguntas reales no se incluyen porque pertenecen a terceros. Para usar datos propios, ponlos en `data/` con la misma estructura de la demo, copia `config/essalud.ejemplo.json` como `config/essalud.json` y ejecuta los mismos comandos sin `--base`.
 
-Cada especialidad se declara en `especialidades` de la configuración: nombre, archivo de patrones y nombre de salida. Los códigos de patrón no se pueden repetir entre especialidades.
+Cada especialidad se declara en `especialidades` de la configuración: nombre, archivo de patrones y nombre de salida. Con `incluye`, una guía reúne varias especialidades pequeñas. Los códigos de patrón no se pueden repetir entre especialidades.
 
 ### App de estudio
 
@@ -84,12 +97,27 @@ python scripts/app.py --base ejemplos/demo
 
 Crea `ejemplos/demo/guias/essalud/app/index.html`, que se abre con doble clic y funciona sin internet:
 
-- **Estudiar**: muestra las pistas y luego la respuesta. Lo que se falla vuelve en la misma sesión, y lo que se sabe, a los 1, 3, 7, 14 y 30 días.
-- **Elegir especialidad**: una o todas a la vez, con el avance de cada una.
-- **Buscar**: por pista, enfermedad o código, sin importar tildes.
-- **Revisar**: marca cada patrón como correcto o por corregir, y copia el resultado para enviarlo.
+- **Hoy**: un botón para empezar una sesión de hasta 20 tarjetas. Primero salen las que toca repasar y después las nuevas, empezando por las fijas (cayeron en 2 exámenes o más).
+- **Tarjeta**: muestra la fórmula (las pistas) y, al tocar, la respuesta y la trampa (con qué se confunde). Lo que se falla vuelve en la misma sesión, y lo que se sabe, a los 1, 3, 7, 14 y 30 días.
+- **Las que fallé**: se repasan aparte, hasta saberlas otro día.
+- **Áreas**: el avance de cada área y de cada tema; al tocar uno, se estudia solo ese. Se puede ver solo las fijas o todos los patrones.
+- **Mi avance** (desde Hoy): fecha del examen con las tarjetas nuevas que tocan por día, historial de simulacros con las áreas por reforzar, y copia del avance.
+- **Practicar › Exámenes**: lo que cayó cada año, completo o por área.
+- **Practicar › Simulacro**: con o sin tiempo; mezcla, típico (lo que más viene) o atípico (lo que casi no sale); tarjetas nuevas, al azar o ya vistas; y filtros por área, tema, año y fijas. Al final muestra el resultado por área.
+- **Practicar › Buscar**: por pista, enfermedad o código, sin importar tildes, y practicar lo encontrado.
+- **Revisar** (desde Hoy): marca cada patrón como correcto o por corregir, y copia el resultado para enviarlo.
 
-El avance se guarda solo en ese navegador. La página no incluye las preguntas ni sus fuentes.
+Abierta como archivo, el avance se guarda solo en ese navegador. La página no incluye las preguntas ni sus fuentes.
+
+### Publicarla con guardado automático
+
+El mismo comando copia `app/worker.js` junto a la app. Ese Worker de Cloudflare entrega la página y guarda el avance de cada persona en Workers KV, para seguir en cualquier equipo.
+
+1. Copia `app/wrangler.ejemplo.jsonc` como `wrangler.jsonc` en la carpeta que contiene `worker.js`.
+2. Desde esa carpeta, ejecuta `npx wrangler deploy`. El almacenamiento se crea solo la primera vez.
+3. Protege el Worker con Cloudflare Access. El correo con que se entra identifica el avance; sin Access, la app funciona, pero no guarda en la nube.
+
+Cada navegador conserva su copia. Al sincronizar se juntan las dos y queda lo más reciente de cada tarjeta.
 
 ### Word de revisión
 
@@ -100,6 +128,14 @@ python scripts/word.py ginecologia-obstetricia --base ejemplos/demo
 ```
 
 No reemplaza un Word que ya existe, porque puede tener anotaciones. Con `--salida ARCHIVO` se guarda con otro nombre.
+
+### Hoja de fijas
+
+```powershell
+python scripts/word.py fijas --base ejemplos/demo
+```
+
+Crea un Word corto con los patrones que cayeron en 2 exámenes o más, primero los más repetidos.
 
 ## Pruebas
 
