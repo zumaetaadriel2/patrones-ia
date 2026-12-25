@@ -37,7 +37,14 @@
   "notas_anios": [
     "- **Los años son aproximados.** Las fuentes pueden diferir en un año."
   ],
-  "estilo_examen": [
-    "1. **Observación sobre cómo pregunta el examen.**"
+  "especialidades": [
+    {
+      "nombre": "Ginecología y Obstetricia",
+      "archivo": "gyo.json",
+      "salida": "ginecologia-obstetricia",
+      "estilo_examen": [
+        "1. **Observación sobre cómo pregunta el examen.**"
+      ]
+    }
   ]
 }

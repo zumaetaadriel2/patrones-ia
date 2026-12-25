@@ -1,17 +1,19 @@
 """Valida los patrones y genera la guía en Markdown.
 
-Uso: python scripts/guia.py                       (genera guias/essalud/ginecologia-obstetricia.md)
+Uso: python scripts/guia.py                       (genera guias/essalud/<especialidad>.md)
      python scripts/guia.py --claves              (además lista cada patrón con la clave de sus preguntas)
      python scripts/guia.py --base ejemplos/demo  (usa los datos inventados)
 
 Cada patrón ★★ o ★★★ debe llevar en `revision` todas sus preguntas, comparadas una por una con el patrón:
 "igual" si, sabiendo solo «pista → respuesta», se acierta entre sus opciones; si no, "distinta: motivo".
 Las distintas quedan como evidencia, pero no cuentan para las estrellas.
+
+`guia` es opcional: lo que dice una guía clínica vigente cuando difiere de la clave. No cambia la respuesta.
+Las especialidades se declaran en `especialidades` de config/essalud.json.
 """
 import argparse, itertools, json, pathlib, re, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-ESPECIALIDAD = "Ginecología y Obstetricia"
 
 
 def leer(ruta):
@@ -73,13 +75,8 @@ def limpio(s):
     return s[:1].upper() + s[1:]
 
 
-def cargar(base):
-    """Devuelve (patrones con sus conteos, preguntas por id, configuración). Falla si un ID no existe o falta revisar."""
-    base = pathlib.Path(base)
-    with open(base / "data/raw/essalud/preguntas.jsonl", encoding="utf-8") as f:
-        preguntas = {q["id"]: q for q in map(json.loads, f)}
-    ap = leer(base / "data/proc/apariciones.json")
-    patrones = leer(base / "data/patrones/essalud/gyo.json")
+def contar(patrones, preguntas, ap):
+    """Añade a cada patrón sus ID válidos y en cuántos exámenes cayó. Falla si un ID no existe o falta revisar."""
     sueltas = {s["rid"]: s for s in ap["sueltas"]}
     via = {a["via"]: i for i, v in ap["preguntas"].items() for a in v["apariciones"] if a["via"].startswith("ESS_")}
     errores = []
@@ -104,16 +101,32 @@ def cargar(base):
             p["ex"], p["inc"], p["n"] = minimo([ap["preguntas"].get(i) or sueltas[i] for i in cuentan])
         else:
             p["n"] = 0
-    return patrones, preguntas, leer(base / "config/essalud.json")
+    return patrones
 
 
-def markdown(patrones, preguntas, cfg):
+def cargar(base):
+    """Devuelve (especialidades con sus patrones ya contados, preguntas por id, configuración)."""
+    base = pathlib.Path(base)
+    with open(base / "data/raw/essalud/preguntas.jsonl", encoding="utf-8") as f:
+        preguntas = {q["id"]: q for q in map(json.loads, f)}
+    ap, cfg = leer(base / "data/proc/apariciones.json"), leer(base / "config/essalud.json")
+    especialidades = [{**e, "patrones": contar(leer(base / "data/patrones/essalud" / e["archivo"]), preguntas, ap)}
+                      for e in cfg["especialidades"]]
+    ids = [p["id"] for e in especialidades for p in e["patrones"]]
+    repetidos = sorted({i for i in ids if ids.count(i) > 1})
+    if repetidos:
+        raise ValueError(f"Códigos de patrón repetidos: {repetidos}")  # el avance de la app se guarda por código
+    return especialidades, preguntas, cfg
+
+
+def markdown(esp, preguntas, cfg):
+    patrones, nombre = esp["patrones"], esp["nombre"]
     total = {i for i, q in preguntas.items()
-             if q["extra"]["atribuida_a_examen_real"] and q["especialidad"] == ESPECIALIDAD}
+             if q["extra"]["atribuida_a_examen_real"] and q["especialidad"] == nombre}
     usadas = {i for p in patrones for i in p["ids"]}
     n = {k: sum(nivel(p) == k for p in patrones) for k in ("★★★", "★★", "★")}
     anios = [preguntas[i]["anio"] for i in total if preguntas[i]["anio"]]
-    o = [f"# Patrones EsSalud: {ESPECIALIDAD}", "",
+    o = [f"# Patrones EsSalud: {nombre}", "",
          f"**{len(patrones)} patrones** sacados de {len(usadas & total)} de las {len(total)} preguntas de la especialidad "
          f"({min(anios)}–{max(anios)}). Uso personal: las claves vienen de academias, ninguna es oficial.", "",
          "## Cómo leerla", "",
@@ -122,9 +135,11 @@ def markdown(patrones, preguntas, cfg):
          f"**★** visto una sola vez o sin año ({n['★']}).",
          *cfg["notas_anios"],
          "- 🤖 indica que ninguna academia traía la clave: se resolvió con IA.",
-         "- ⚠️ marca una clave dudosa o contradictoria: revísala antes de memorizarla.", "",
+         "- ⚠️ marca una clave dudosa o contradictoria: revísala antes de memorizarla.",
+         "- 📘 **Guía actual** dice qué recomienda hoy una guía clínica cuando difiere de la clave. "
+         "En el examen manda la clave.", "",
          "## Lo primero: cómo pregunta EsSalud", "",
-         *cfg["estilo_examen"], "",
+         *esp["estilo_examen"], "",
          "## Los que más se repiten", "", "| Pistas | Pensar en | Exámenes |", "| --- | --- | --- |"]
     for p in sorted((p for p in patrones if nivel(p) == "★★★"), key=lambda p: -p["n"]):
         o.append(f"| {p['pistas']} | **{p['respuesta']}** | {lista(p)} |")
@@ -139,6 +154,8 @@ def markdown(patrones, preguntas, cfg):
             o.append(f"- No confundir: {p['distincion']}")
         if p["alerta"]:
             o.append(f"- ⚠️ {p['alerta']}")
+        if p.get("guia"):
+            o.append(f"- 📘 Guía actual: {p['guia']}")
         o.append(f"- Evidencia: {lista(p)} · `{', '.join(i.removeprefix('ESS_') for i in p['ids'])}`")
     o += ["", "## Claves por revisar", ""]
     o += [f"- **{p['pistas']}** ({p['id']}): {p['alerta']}" for p in patrones if p["alerta"]]
@@ -154,19 +171,21 @@ def main(argv=None):
     ap.add_argument("--base", type=pathlib.Path, default=ROOT, help="carpeta con config/ y data/")
     ap.add_argument("--claves", action="store_true", help="lista cada patrón con la clave de sus preguntas")
     args = ap.parse_args(argv)
-    patrones, preguntas, cfg = cargar(args.base)
-    if args.claves:
+    especialidades, preguntas, cfg = cargar(args.base)
+    for esp in especialidades:
+        patrones = esp["patrones"]
+        if args.claves:
+            for p in patrones:
+                claves = [preguntas[i]["alternativas"][preguntas[i]["clave"]][:70] if i in preguntas else "(sin clave)"
+                          for i in p["ids"]]
+                print(f"{p['id']} {p['pistas'][:80]} => {p['respuesta'][:80]} || " + " ; ".join(dict.fromkeys(claves)))
+        salida = args.base / f"guias/essalud/{esp['salida']}.md"
+        salida.parent.mkdir(parents=True, exist_ok=True)
+        salida.write_text(markdown(esp, preguntas, cfg), encoding="utf-8", newline="\n")
+        print(f"{len(patrones)} patrones -> {salida}")
         for p in patrones:
-            claves = [preguntas[i]["alternativas"][preguntas[i]["clave"]][:70] if i in preguntas else "(sin clave)"
-                      for i in p["ids"]]
-            print(f"{p['id']} {p['pistas'][:80]} => {p['respuesta'][:80]} || " + " ; ".join(dict.fromkeys(claves)))
-    salida = args.base / "guias/essalud/ginecologia-obstetricia.md"
-    salida.parent.mkdir(parents=True, exist_ok=True)
-    salida.write_text(markdown(patrones, preguntas, cfg), encoding="utf-8", newline="\n")
-    print(f"{len(patrones)} patrones -> {salida}")
-    for p in patrones:
-        for i, motivo in distintas(p).items():
-            print(f"No cuenta en {p['id']} {nivel(p)}: {i}, {motivo}")
+            for i, motivo in distintas(p).items():
+                print(f"No cuenta en {p['id']} {nivel(p)}: {i}, {motivo}")
 
 
 if __name__ == "__main__":

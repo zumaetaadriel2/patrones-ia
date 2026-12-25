@@ -80,6 +80,27 @@ class Demo(unittest.TestCase):
         self.assertIn("Desprendimiento prematuro de placenta** ★★ · DEMO-001", texto)
         self.assertIn("Placenta previa** ★ 🤖 · DEMO-002", texto)
         self.assertIn("Evidencia: 2018, 2023?", texto)
+        self.assertIn("- 📘 Guía actual: Texto inventado", texto)
+
+    def test_cada_especialidad_tiene_su_guia(self):
+        with contextlib.redirect_stdout(io.StringIO()):
+            guia.main(["--base", str(self.base)])
+        texto = (self.base / "guias/essalud/cirugia.md").read_text(encoding="utf-8")
+        self.assertIn("**1 patrones** sacados de 1 de las 1 preguntas", texto)
+        self.assertNotIn("DEMO-001", texto)
+
+    def test_falla_si_dos_especialidades_repiten_un_codigo(self):
+        ruta = self.base / "data/patrones/essalud/cir.json"
+        ruta.write_text(ruta.read_text(encoding="utf-8").replace("DEMO-101", "DEMO-001"), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "repetidos: .*DEMO-001"):
+            guia.cargar(self.base)
+
+    def test_la_guia_actual_no_cambia_la_respuesta(self):
+        patrones = {p["id"]: p for p in app.datos(guia.cargar(self.base)[0])["patrones"]}
+        self.assertEqual(patrones["DEMO-004"]["respuesta"], "Atonía uterina")
+        self.assertIn("Texto inventado", patrones["DEMO-004"]["guia"])
+        self.assertIsNone(patrones["DEMO-001"]["guia"])
+        self.assertEqual(patrones["DEMO-101"]["esp"], "Cirugía")
 
     def test_falla_si_un_id_no_existe(self):
         ruta = self.base / "data/patrones/essalud/gyo.json"
@@ -115,13 +136,13 @@ class Demo(unittest.TestCase):
         html = (self.base / "guias/essalud/app/index.html").read_text(encoding="utf-8")
         self.assertIn('"id":"DEMO-005"', html)
         self.assertNotIn("__DATOS__", html)
-        for privado in ("ESS_", "OBST_00", "academia_a", "banco_base"):
+        for privado in ("ESS_", "OBST_00", "CIRU_00", "academia_a", "banco_base"):
             self.assertNotIn(privado, html)
 
     def test_un_texto_no_puede_cerrar_el_script_de_la_app(self):
-        patrones = guia.cargar(self.base)[0]
-        patrones[0]["pistas"] = "</script><b>"
-        self.assertNotIn("</script><b>", app.pagina(patrones))
+        especialidades = guia.cargar(self.base)[0]
+        especialidades[0]["patrones"][0]["pistas"] = "</script><b>"
+        self.assertNotIn("</script><b>", app.pagina(especialidades))
 
 
 if __name__ == "__main__":

@@ -36,7 +36,22 @@
   "notas_anios": [
     "- **Los años son inventados**, igual que las preguntas. `2023?` muestra un año incierto."
   ],
-  "estilo_examen": [
-    "1. **Datos de demostración.** Las preguntas se inventaron para probar el programa."
+  "especialidades": [
+    {
+      "nombre": "Ginecología y Obstetricia",
+      "archivo": "gyo.json",
+      "salida": "ginecologia-obstetricia",
+      "estilo_examen": [
+        "1. **Datos de demostración.** Las preguntas se inventaron para probar el programa."
+      ]
+    },
+    {
+      "nombre": "Cirugía",
+      "archivo": "cir.json",
+      "salida": "cirugia",
+      "estilo_examen": [
+        "1. **Datos de demostración.** Las preguntas se inventaron para probar el programa."
+      ]
+    }
   ]
 }

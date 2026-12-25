@@ -46,7 +46,8 @@
     "alerta": null,
     "preguntas": [
       "ESS_BASE_OBST_002"
-    ]
+    ],
+    "guia": "Texto inventado para mostrar cómo se ve esta nota."
   },
   {
     "id": "DEMO-005",
