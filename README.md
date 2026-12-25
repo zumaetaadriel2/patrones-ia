@@ -27,15 +27,28 @@ Versión actual: **0.1.0** ([cambios](CHANGELOG.md)).
 
 Piloto con el examen de internado de EsSalud:
 
-| | Ginecología y Obstetricia | Cirugía | Pediatría |
-| --- | ---: | ---: | ---: |
-| Preguntas de la especialidad | 474 | 418 | 353 |
-| Patrones | 239 | 295 | 268 |
-| Fijas (vistos en 2 exámenes o más) | 70 | 58 | 41 |
-| Patrones con clave por revisar | 19 | 35 | 37 |
-| Patrones con nota «Guía actual» | 16 | 8 | 11 |
+| Área | Preguntas | Patrones | Fijas (2 exámenes o más) | Con clave por revisar | Con nota «Guía actual» |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Ginecología y Obstetricia | 474 | 239 | 71 | 19 | 16 |
+| Cirugía | 418 | 295 | 59 | 35 | 8 |
+| Pediatría | 353 | 268 | 47 | 37 | 11 |
+| Salud Pública | 205 | 152 | 29 | 11 | 1 |
+| Infectología | 121 | 90 | 12 | 3 | 3 |
+| Neumología | 104 | 78 | 13 | 5 | 3 |
+| Gastroenterología | 95 | 69 | 10 | 3 | 1 |
+| Cardiología | 87 | 63 | 9 | 5 | 1 |
+| Neurología | 69 | 51 | 13 | 1 | 0 |
+| Endocrinología | 68 | 49 | 7 | 1 | 1 |
+| Hematología | 61 | 44 | 4 | 1 | 0 |
+| Reumatología | 48 | 41 | 4 | 1 | 2 |
+| Nefrología y Urología | 63 | 47 | 6 | 2 | 1 |
+| Traumatología | 37 | 30 | 6 | 2 | 0 |
+| Piel, Psiquiatría, Ojos y Oído | 64 | 56 | 3 | 1 | 0 |
+| Farmacología | 48 | 36 | 5 | 1 | 0 |
+| Ciencias Básicas | 122 | 86 | 3 | 2 | 0 |
+| **Total** | **2437** | **1694** | **301** | **130** | **48** |
 
-La comparación con guías vigentes está hecha en Ginecología; en Cirugía y Pediatría solo cubre los puntos donde la clave parecía antigua.
+Las áreas pequeñas van juntas en una sola guía. La comparación con guías vigentes está hecha en Ginecología; en el resto solo cubre los puntos donde la clave parecía antigua.
 
 Los patrones se redactaron con ayuda de IA (Claude) y están en revisión.
 
@@ -74,7 +87,7 @@ python scripts/guia.py --base ejemplos/demo
 
 Las preguntas reales no se incluyen porque pertenecen a terceros. Para usar datos propios, ponlos en `data/` con la misma estructura de la demo, copia `config/essalud.ejemplo.json` como `config/essalud.json` y ejecuta los mismos comandos sin `--base`.
 
-Cada especialidad se declara en `especialidades` de la configuración: nombre, archivo de patrones y nombre de salida. Los códigos de patrón no se pueden repetir entre especialidades.
+Cada especialidad se declara en `especialidades` de la configuración: nombre, archivo de patrones y nombre de salida. Con `incluye`, una guía reúne varias especialidades pequeñas. Los códigos de patrón no se pueden repetir entre especialidades.
 
 ### App de estudio
 

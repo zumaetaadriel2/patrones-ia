@@ -89,6 +89,17 @@ class Demo(unittest.TestCase):
         self.assertIn("**1 patrones** sacados de 1 de las 1 preguntas", texto)
         self.assertNotIn("DEMO-001", texto)
 
+    def test_una_guia_puede_reunir_varias_especialidades(self):
+        ruta = self.base / "config/essalud.json"
+        cfg = json.loads(ruta.read_text(encoding="utf-8"))
+        cfg["especialidades"][1].update(nombre="Área agrupada", incluye=["Cirugía", "Ginecología y Obstetricia"])
+        ruta.write_text(json.dumps(cfg), encoding="utf-8")
+        with contextlib.redirect_stdout(io.StringIO()):
+            guia.main(["--base", str(self.base)])
+        texto = (self.base / "guias/essalud/cirugia.md").read_text(encoding="utf-8")
+        self.assertIn("# Patrones EsSalud: Área agrupada", texto)
+        self.assertIn("sacados de 1 de las 7 preguntas", texto)
+
     def test_una_pregunta_usada_en_otra_especialidad_no_sale_como_sin_patron(self):
         ruta = self.base / "data/patrones/essalud"
         gyo = json.loads((ruta / "gyo.json").read_text(encoding="utf-8"))
