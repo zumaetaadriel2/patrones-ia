@@ -27,15 +27,15 @@ Versión actual: **0.1.0** ([cambios](CHANGELOG.md)).
 
 Piloto con el examen de internado de EsSalud:
 
-| | Ginecología y Obstetricia | Cirugía |
-| --- | ---: | ---: |
-| Preguntas de la especialidad | 474 | 418 |
-| Patrones | 239 | 295 |
-| Patrones vistos en 2 exámenes o más | 70 | 58 |
-| Patrones con clave por revisar | 19 | 35 |
-| Patrones con nota «Guía actual» | 16 | 8 |
+| | Ginecología y Obstetricia | Cirugía | Pediatría |
+| --- | ---: | ---: | ---: |
+| Preguntas de la especialidad | 474 | 418 | 353 |
+| Patrones | 239 | 295 | 268 |
+| Patrones vistos en 2 exámenes o más | 70 | 58 | 41 |
+| Patrones con clave por revisar | 19 | 35 | 37 |
+| Patrones con nota «Guía actual» | 16 | 8 | 11 |
 
-La comparación con guías vigentes está hecha en Ginecología; en Cirugía solo cubre los puntos donde la clave parecía antigua.
+La comparación con guías vigentes está hecha en Ginecología; en Cirugía y Pediatría solo cubre los puntos donde la clave parecía antigua.
 
 Los patrones se redactaron con ayuda de IA (Claude) y están en revisión.
 

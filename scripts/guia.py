@@ -89,7 +89,8 @@ def contar(patrones, preguntas, ap):
             elif i not in p["ids"]:
                 p["ids"].append(i)
         p["ex"], p["inc"], p["n"] = minimo([ap["preguntas"].get(i) or sueltas[i] for i in p["ids"]])
-        p["ia"] = all(i not in preguntas or preguntas[i]["extra"]["clave_resuelta_por"] == "app" for i in p["ids"])
+        p["ia"] = all(preguntas[i]["extra"]["clave_resuelta_por"] == "app" if i in preguntas else not sueltas[i]["resp"]
+                      for i in p["ids"])
     if errores:
         raise ValueError(f"ID inexistentes: {errores}")
     pendientes = [e for p in patrones for e in revisar(p)]
@@ -119,7 +120,8 @@ def cargar(base):
     return especialidades, preguntas, cfg
 
 
-def markdown(esp, preguntas, cfg):
+def markdown(esp, preguntas, cfg, en_otras=frozenset()):
+    """`en_otras`: ID de preguntas que ya están en un patrón de otra especialidad."""
     patrones, nombre = esp["patrones"], esp["nombre"]
     total = {i for i, q in preguntas.items()
              if q["extra"]["atribuida_a_examen_real"] and q["especialidad"] == nombre}
@@ -159,10 +161,16 @@ def markdown(esp, preguntas, cfg):
         o.append(f"- Evidencia: {lista(p)} · `{', '.join(i.removeprefix('ESS_') for i in p['ids'])}`")
     o += ["", "## Claves por revisar", ""]
     o += [f"- **{p['pistas']}** ({p['id']}): {p['alerta']}" for p in patrones if p["alerta"]]
-    fuera = sorted(total - usadas)
-    o += ["", "## Preguntas sin patrón", "",
-          f"{len(fuera)} preguntas no entraron en ningún patrón, por ser datos sueltos o de poca utilidad:", "",
-          ", ".join(f"`{i.removeprefix('ESS_')}`" for i in fuera), ""]
+    fuera = sorted(total - usadas - en_otras)
+    ajenas = len((total - usadas) & en_otras)
+    o += ["", "## Preguntas sin patrón", ""]
+    if fuera:
+        o += [f"{len(fuera)} preguntas no entraron en ningún patrón, por ser datos sueltos o de poca utilidad:", "",
+              ", ".join(f"`{i.removeprefix('ESS_')}`" for i in fuera), ""]
+    elif not ajenas:
+        o += ["Ninguna.", ""]
+    if ajenas:
+        o += [f"Preguntas de esta especialidad que ya están en patrones de otra: {ajenas}.", ""]
     return "\n".join(o)
 
 
@@ -181,7 +189,8 @@ def main(argv=None):
                 print(f"{p['id']} {p['pistas'][:80]} => {p['respuesta'][:80]} || " + " ; ".join(dict.fromkeys(claves)))
         salida = args.base / f"guias/essalud/{esp['salida']}.md"
         salida.parent.mkdir(parents=True, exist_ok=True)
-        salida.write_text(markdown(esp, preguntas, cfg), encoding="utf-8", newline="\n")
+        en_otras = {i for e in especialidades if e is not esp for p in e["patrones"] for i in p["ids"]}
+        salida.write_text(markdown(esp, preguntas, cfg, en_otras), encoding="utf-8", newline="\n")
         print(f"{len(patrones)} patrones -> {salida}")
         for p in patrones:
             for i, motivo in distintas(p).items():

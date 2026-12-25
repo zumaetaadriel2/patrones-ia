@@ -2,6 +2,20 @@
 
 Este archivo sigue el formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa [versionado semántico](https://semver.org/lang/es/).
 
+## [Unreleased]
+
+### Added
+
+- Pediatría (268 patrones).
+
+### Changed
+
+- La guía distingue las preguntas sin patrón de las que ya están en un patrón de otra especialidad.
+
+### Fixed
+
+- Un patrón ya no dice «clave resuelta con IA» si una pregunta suelta traía la clave de su fuente.
+
 ## [0.1.0] - 2026-12-24
 
 Primera versión: piloto con el examen de internado de EsSalud.
@@ -19,4 +33,5 @@ Primera versión: piloto con el examen de internado de EsSalud.
 
 Las preguntas, los patrones reales y las guías completas no se incluyen en el repositorio.
 
+[Unreleased]: https://github.com/zumaetaadriel2/patrones-ia/compare/v0.1.0...develop
 [0.1.0]: https://github.com/zumaetaadriel2/patrones-ia/releases/tag/v0.1.0
