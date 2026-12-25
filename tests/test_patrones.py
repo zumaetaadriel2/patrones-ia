@@ -89,6 +89,19 @@ class Demo(unittest.TestCase):
         self.assertIn("**1 patrones** sacados de 1 de las 1 preguntas", texto)
         self.assertNotIn("DEMO-001", texto)
 
+    def test_una_pregunta_usada_en_otra_especialidad_no_sale_como_sin_patron(self):
+        ruta = self.base / "data/patrones/essalud"
+        gyo = json.loads((ruta / "gyo.json").read_text(encoding="utf-8"))
+        gyo[0]["preguntas"].append("ESS_BASE_CIRU_001")
+        gyo[0]["revision"]["ESS_BASE_CIRU_001"] = "distinta: es de otra especialidad"
+        (ruta / "gyo.json").write_text(json.dumps(gyo), encoding="utf-8")
+        (ruta / "cir.json").write_text("[]", encoding="utf-8")
+        with contextlib.redirect_stdout(io.StringIO()):
+            guia.main(["--base", str(self.base)])
+        texto = (self.base / "guias/essalud/cirugia.md").read_text(encoding="utf-8")
+        self.assertIn("ya están en patrones de otra: 1.", texto)
+        self.assertNotIn("BASE_CIRU_001", texto)
+
     def test_falla_si_dos_especialidades_repiten_un_codigo(self):
         ruta = self.base / "data/patrones/essalud/cir.json"
         ruta.write_text(ruta.read_text(encoding="utf-8").replace("DEMO-101", "DEMO-001"), encoding="utf-8")
@@ -101,6 +114,11 @@ class Demo(unittest.TestCase):
         self.assertIn("Texto inventado", patrones["DEMO-004"]["guia"])
         self.assertIsNone(patrones["DEMO-001"]["guia"])
         self.assertEqual(patrones["DEMO-101"]["esp"], "Cirugía")
+
+    def test_la_clave_de_una_pregunta_suelta_no_es_de_ia(self):
+        patrones = {p["id"]: p for e in guia.cargar(self.base)[0] for p in e["patrones"]}
+        self.assertFalse(patrones["DEMO-003"]["ia"])  # solo tiene una suelta, con clave de su fuente
+        self.assertTrue(patrones["DEMO-002"]["ia"])
 
     def test_falla_si_un_id_no_existe(self):
         ruta = self.base / "data/patrones/essalud/gyo.json"
