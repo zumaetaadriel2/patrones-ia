@@ -17,7 +17,7 @@ def datos(especialidades):
         "patrones": [{"id": p["id"], "esp": e["nombre"], "tema": p["tema"], "pistas": p["pistas"],
                       "respuesta": p["respuesta"], "distincion": limpio(p["distincion"]) if p["distincion"] else None,
                       "alerta": limpio(p["alerta"]) if p["alerta"] else None, "guia": p.get("guia"), "ia": p["ia"],
-                      "nivel": len(nivel(p)), "cayo": lista(p)} for e in especialidades for p in e["patrones"]],
+                      "nivel": len(nivel(p)), "n": p["n"], "cayo": lista(p)} for e in especialidades for p in e["patrones"]],
     }
 
 

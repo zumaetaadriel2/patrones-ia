@@ -12,12 +12,14 @@
 :root {
   --fondo: #eef2f6; --hoja: #fff; --tinta: #16243a; --suave: #56657a; --linea: #d3dbe5;
   --marca: #1d4f91; --sobre-marca: #fff; --marca-suave: #e3ecf8; --aviso: #8a4200; --aviso-fondo: #fdefdc;
+  --mal: #8f1d16; --mal-fondo: #fbe3e0; --bien: #14532d; --bien-fondo: #dcf2e2;
   color-scheme: light dark;
 }
 @media (prefers-color-scheme: dark) {
   :root {
     --fondo: #0f1722; --hoja: #18222f; --tinta: #e8eef6; --suave: #a3b1c2; --linea: #2d3b4d;
     --marca: #8fbcf5; --sobre-marca: #0d1b2e; --marca-suave: #203450; --aviso: #ffc48a; --aviso-fondo: #3a2812;
+    --mal: #ffb4ab; --mal-fondo: #46211f; --bien: #9be3b4; --bien-fondo: #173c27;
   }
 }
 * { box-sizing: border-box; }
@@ -31,7 +33,10 @@ p { margin: .5rem 0; }
 button, select, input, textarea { font: inherit; color: inherit; }
 button { min-height: 2.9rem; padding: .5rem 1rem; border: 1px solid var(--linea); border-radius: .6rem; background: var(--hoja); font-weight: 600; cursor: pointer; }
 button.principal { background: var(--marca); border-color: var(--marca); color: var(--sobre-marca); }
-button.enlace { border: 0; background: none; color: var(--marca); padding: .5rem 0; }
+button.enlace { border: 0; background: none; color: var(--marca); padding: .5rem 0; text-align: left; }
+button.mal { background: var(--mal-fondo); border-color: var(--mal-fondo); color: var(--mal); }
+button.bien { background: var(--bien-fondo); border-color: var(--bien-fondo); color: var(--bien); }
+button.grande { min-height: 3.5rem; font-size: 1.1rem; border-radius: .9rem; }
 :focus-visible { outline: 3px solid var(--marca); outline-offset: 2px; }
 select, input, textarea { width: 100%; min-height: 2.9rem; padding: .55rem .75rem; border: 1px solid var(--linea); border-radius: .6rem; background: var(--hoja); }
 textarea { min-height: 6rem; resize: vertical; }
@@ -49,21 +54,38 @@ label { display: block; font-weight: 600; margin: 1rem 0 .3rem; }
 .aviso { background: var(--aviso-fondo); color: var(--aviso); border-radius: .6rem; padding: .6rem .8rem; font-size: .95rem; }
 .guia { background: var(--marca-suave); border-radius: .6rem; padding: .6rem .8rem; font-size: .95rem; }
 .lista .pistas, .lista .respuesta { font-size: 1.05rem; }
+details { margin: .5rem 0; }
+summary { cursor: pointer; color: var(--marca); font-weight: 600; padding: .6rem 0; }
+.numero { font-size: 1.35rem; font-weight: 700; margin: 0; }
+.opcion { display: flex; justify-content: space-between; align-items: center; gap: 1rem; width: 100%; margin-top: .6rem; text-align: left; }
+.opcion::after { content: "›"; color: var(--suave); font-size: 1.4rem; line-height: 1; }
+.grupo { display: block; width: 100%; padding: .85rem 1rem; margin-top: .6rem; text-align: left; }
+.grupo .suave { font-weight: 400; white-space: nowrap; }
+.alcance { display: grid; grid-template-columns: 1fr 1fr; gap: .25rem; margin: 1rem 0; padding: .25rem; border-radius: .8rem; background: var(--linea); }
+.alcance button { border: 0; background: none; min-height: 2.6rem; }
+.alcance button[aria-pressed="true"] { background: var(--hoja); color: var(--marca); }
+.avance { display: grid; grid-template-columns: 2.9rem 1fr auto; align-items: center; gap: .6rem; }
+.avance button { padding: 0; text-align: left; border: 0; background: none; font-size: 1.6rem; font-weight: 400; }
+.acciones { position: fixed; inset: auto 0 0; background: var(--fondo); border-top: 1px solid var(--linea); padding: .75rem 1rem calc(.75rem + env(safe-area-inset-bottom)); }
+.acciones > div { max-width: 38rem; margin: 0 auto; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: .6rem; }
+.en-sesion nav { display: none; }
+.en-sesion main { padding-bottom: calc(7rem + env(safe-area-inset-bottom)); }
+.fila + .barra { margin-top: .5rem; }
 .barra { height: .5rem; border-radius: 1rem; background: var(--linea); overflow: hidden; }
 .barra i { display: block; height: 100%; background: var(--marca); }
 .tema { padding: .55rem 0; border-bottom: 1px solid var(--linea); }
-.estrellas { white-space: nowrap; letter-spacing: .05em; }
 nav { position: fixed; inset: auto 0 0; display: flex; justify-content: center; background: var(--hoja); border-top: 1px solid var(--linea); padding-bottom: env(safe-area-inset-bottom); }
-nav button { flex: 1; max-width: 13rem; min-height: 3.6rem; border: 0; border-top: 3px solid transparent; border-radius: 0; background: none; color: var(--suave); }
+nav button { flex: 1; max-width: 13rem; min-height: 3.6rem; border: 0; border-top: 3px solid transparent; border-radius: 0; background: none; color: var(--suave); font-size: .85rem; padding: .3rem; }
+nav svg { display: block; width: 1.5rem; height: 1.5rem; margin: 0 auto .1rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 nav button[aria-current="page"] { color: var(--marca); border-top-color: var(--marca); }
 </style>
 </head>
 <body>
 <main id="vista" tabindex="-1" style="outline:0"></main>
 <nav aria-label="Secciones">
-  <button data-ir="estudiar">Estudiar</button>
-  <button data-ir="buscar">Buscar</button>
-  <button data-ir="revisar">Revisar</button>
+  <button data-ir="hoy"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="13" height="14" rx="2"/><path d="M8 3h11a2 2 0 0 1 2 2v12"/></svg>Hoy</button>
+  <button data-ir="areas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>Áreas</button>
+  <button data-ir="buscar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>Buscar</button>
 </nav>
 <script id="datos" type="application/json">__DATOS__</script>
 <script>
@@ -98,7 +120,6 @@ function h(tipo, atributos = {}, ...hijos) {
   return e;
 }
 const simple = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-const estrellas = (p) => h("span", { class: "estrellas", role: "img", "aria-label": `${p.nivel} de 3 estrellas` }, "★".repeat(p.nivel));
 const dudoso = (p) => (p.alerta ? 2 : p.ia ? 1 : 0);
 function pintar(...hijos) {
   vista.replaceChildren(...hijos.flat(Infinity).filter(Boolean));
@@ -107,131 +128,171 @@ function pintar(...hijos) {
 }
 const lugar = (p) => (especialidades.length > 1 ? `${p.esp} · ${p.tema}` : p.tema);
 const pistas = (p) => h("ul", { class: "pistas" }, p.pistas.split(" + ").map((x) => h("li", {}, h("span", {}, x))));
-const solucion = (p) => [
+const veces = (p) => (p.n > 1 ? `Cayó en ${p.n} exámenes` : p.n ? "Cayó en 1 examen" : "Sin examen confirmado");
+const solucion = (p, alCorregir) => [
   h("p", { class: "respuesta" }, h("span", {}, p.respuesta)),
   p.distincion && h("p", {}, h("strong", {}, "No confundir: "), p.distincion),
   p.alerta && h("p", { class: "aviso" }, h("strong", {}, "Clave dudosa: "), p.alerta),
   p.guia && h("p", { class: "guia" }, h("strong", {}, "Guía actual: "), p.guia, h("span", { class: "suave" }, " En el examen, responde según la clave.")),
-  h("p", { class: "suave" }, estrellas(p), ` Cayó: ${p.cayo} · ${p.id}`, p.ia && " · Clave resuelta con IA"),
+  h("p", { class: "suave" }, veces(p), p.ia && " · Clave resuelta con IA"),
+  h("details", {}, h("summary", {}, "Ver detalles"),
+    h("p", { class: "suave" }, lugar(p)), h("p", { class: "suave" }, `Años: ${p.cayo} · Código: ${p.id}`), alCorregir !== false && corregir(p, alCorregir)),
 ];
 
-// ---- Estudiar
-let filtro = { tema: "" };
+// ---- Qué toca estudiar
 if (!especialidades.includes(estado.esp)) estado.esp = "";
 const deEspecialidad = () => patrones.filter((p) => !estado.esp || p.esp === estado.esp);
-// Con una sola especialidad no hay nada que elegir.
-const selectorEspecialidad = (pintarSeccion) => especialidades.length > 1 && [
-  h("label", { for: "esp" }, "Especialidad"),
-  h("select", { id: "esp", onchange: (e) => { estado.esp = e.target.value; filtro.tema = ""; guardar(); pintarSeccion(); document.getElementById("esp").focus(); } },
-    h("option", { value: "" }, "Todas"), especialidades.map((x) => h("option", { value: x, selected: x === estado.esp }, x)))];
-// Las fijas van primero: «todos» solo si se eligió.
-const alcance = () => deEspecialidad().filter((p) => estado.todos || p.nivel > 1);
-const delTema = (p) => !filtro.tema || p.tema === filtro.tema;
-const elegidos = () => alcance().filter(delTema);
-function pendientes() {
-  const lista = elegidos(), dia = hoy();
-  // Lo ya empezado se sigue repasando aunque no sea una fija.
-  const repaso = deEspecialidad().filter(delTema).filter((p) => estado.cajas[p.id]?.vence <= dia).sort((a, b) => estado.cajas[a.id].vence - estado.cajas[b.id].vence);
-  const nuevos = lista.filter((p) => !estado.cajas[p.id]).sort((a, b) => b.nivel - a.nivel);
-  return { repaso, nuevos };
+const deArea = (area) => patrones.filter((p) => p.esp === area);
+const enAlcance = (lista) => lista.filter((p) => estado.todos || p.nivel > 1);
+const caja = (p) => estado.cajas[p.id];
+const dominados = (lista) => lista.filter((p) => caja(p)?.caja >= DOMINADA).length;
+const fallada = (p) => caja(p) && (caja(p).fallo != null || caja(p).caja === 0);
+// Los nuevos salen de más a menos repetidos y con las áreas mezcladas en proporción a su tamaño.
+const orden = new Map();
+for (const area of especialidades) for (const nivel of [1, 2, 3]) {
+  const lista = patrones.filter((p) => p.esp === area && p.nivel === nivel);
+  lista.forEach((p, i) => orden.set(p.id, (i + 0.5) / lista.length - nivel));
 }
-const dominados = (lista) => lista.filter((p) => estado.cajas[p.id]?.caja >= DOMINADA).length;
+// Lo ya empezado se sigue repasando aunque no sea una fija.
+function pendientes(lista, nuevas) {
+  const dia = hoy();
+  const repaso = lista.filter((p) => caja(p)?.vence <= dia).sort((a, b) => caja(a).vence - caja(b).vence);
+  const nuevos = nuevas.filter((p) => !caja(p)).sort((a, b) => orden.get(a.id) - orden.get(b.id));
+  return [...repaso, ...nuevos].slice(0, POR_SESION);
+}
+const masFlojos = (lista) => [...lista].sort((a, b) => (caja(a)?.caja ?? 0) - (caja(b)?.caja ?? 0)).slice(0, POR_SESION);
+const cuantas = (n, una, varias) => `${n} ${n === 1 ? una : varias}`;
+function resumenCola(cola) {
+  const nuevos = cola.filter((p) => !caja(p)), repaso = cola.length - nuevos.length;
+  const nuevas = nuevos.every((p) => p.nivel > 1) ? cuantas(nuevos.length, "fija nueva", "fijas nuevas") : cuantas(nuevos.length, "nueva", "nuevas");
+  return [repaso && `${repaso} para repasar`, nuevos.length && nuevas].filter(Boolean).join(" y ");
+}
+const barra = (n, total) => h("div", { class: "barra", "aria-hidden": "true" }, h("i", { style: `width:${total ? (100 * n) / total : 0}%` }));
+function grupo(nombre, lista, alTocar) {
+  const n = dominados(lista);
+  return h("button", { class: "grupo", onclick: alTocar }, h("div", { class: "fila" }, h("span", {}, nombre), h("span", { class: "suave", "aria-label": `dominas ${n} de ${lista.length}` }, `${n}/${lista.length}`)), barra(n, lista.length));
+}
+const elegirAlcance = (repintar) => h("div", { class: "alcance", role: "group", "aria-label": "Qué estudiar" }, [["Fijas", false], ["Todos", true]].map(([texto, todos]) =>
+  h("button", { "aria-pressed": String(!!estado.todos === todos), onclick: () => { estado.todos = todos; guardar(); repintar(); document.querySelector('.alcance [aria-pressed="true"]').focus({ preventScroll: true }); } }, texto)));
 
-function estudiar() {
-  const { repaso, nuevos } = pendientes();
-  const cola = [...repaso, ...nuevos].slice(0, POR_SESION);
-  const suyos = alcance(), total = dominados(suyos);
-  const elegirAlcance = (todos, foco) => { estado.todos = todos; filtro.tema = ""; guardar(); estudiar(); document.getElementById(foco).focus(); };
-  // Con «Todas» se agrupa por especialidad: la lista de temas sería demasiado larga.
-  const porTema = estado.esp || especialidades.length === 1, grupo = (p) => (porTema ? p.tema : p.esp);
-  const grupos = [...new Set(suyos.map(grupo))];
-  const selector = h("select", { id: "tema", onchange: (e) => { filtro.tema = e.target.value; estudiar(); document.getElementById("tema").focus(); } },
-    h("option", { value: "" }, "Todos los temas"), grupos.map((t) => h("option", { value: t, selected: t === filtro.tema }, t)));
+// `lista`: de dónde salen las tarjetas; si no toca ninguna, se repasan las más flojas de `flojas`.
+const estudiar = (lista, nuevas, flojas = []) => ir("sesion", {
+  cola: () => { const c = pendientes(lista, nuevas); return c.length ? c : masFlojos(flojas); },
+  mas: () => pendientes(lista, nuevas),
+});
+
+// ---- Hoy
+function hoyVista() {
+  const fijas = patrones.filter((p) => p.nivel > 1), cola = pendientes(patrones, patrones), falladas = patrones.filter(fallada);
+  const empezo = Object.keys(estado.cajas).length > 0;
   pintar(
-    h("h1", {}, titulo),
-    h("p", { class: "suave" }, "Lee las pistas, piensa la respuesta y luego compruébala."),
-    selectorEspecialidad(estudiar),
-    h("label", { for: "alcance" }, "Qué estudiar"),
-    h("select", { id: "alcance", onchange: (e) => elegirAlcance(e.target.value === "todos", "alcance") },
-      h("option", { value: "fijas", selected: !estado.todos }, "Las fijas: cayeron en 2 exámenes o más"),
-      h("option", { value: "todos", selected: !!estado.todos }, "Todos los patrones")),
-    porTema && suyos.length > 0 && [h("label", { for: "tema" }, "Tema"), selector],
-    cola.length
-      ? h("button", { class: "principal ancho", style: "margin-top:1.25rem", onclick: () => sesion(cola) }, `Estudiar ${cola.length} ${cola.length === 1 ? "patrón" : "patrones"}`)
-      : !elegidos().length
-      ? h("p", { class: "hoja" }, "Esta especialidad todavía no tiene fijas. Elige «Todos los patrones».")
-      : h("div", { class: "hoja" }, h("p", {}, "Por hoy no te toca repasar nada aquí. Vuelve mañana o elige otro tema."),
-          h("button", { class: "ancho", onclick: () => sesion(elegidos().sort((a, b) => estado.cajas[a.id].caja - estado.cajas[b.id].caja).slice(0, POR_SESION)) }, "Repasar de todos modos"),
-          !estado.todos && h("button", { class: "ancho", style: "margin-top:.6rem", onclick: () => elegirAlcance(true, "alcance") }, "Seguir con el resto")),
-    h("p", { class: "suave" }, `${repaso.length} por repasar hoy · ${nuevos.length} sin ver`),
-    h("h2", {}, `Dominas ${total} de ${suyos.length}${estado.todos ? "" : " fijas"}`),
-    h("p", { class: "suave" }, `Un patrón queda dominado cuando lo sabes ${DOMINADA} veces seguidas, en días distintos.`),
-    grupos.map((t) => {
-      const lista = suyos.filter((p) => grupo(p) === t), n = dominados(lista);
-      return h("div", { class: "tema" }, h("div", { class: "fila" }, h("span", {}, t), h("span", { class: "suave" }, `${n}/${lista.length}`)),
-        h("div", { class: "barra", "aria-hidden": "true" }, h("i", { style: `width:${(100 * n) / lista.length}%` })));
-    }),
-    h("p", { class: "suave" }, "Una fija se repitió antes; eso no asegura que vuelva a caer. Las claves vienen de academias; ninguna es oficial. Es material de estudio, no una guía clínica."),
+    h("h1", {}, "Hoy"),
+    !empezo && h("p", { class: "suave" }, "Lee las pistas, piensa la respuesta y compruébala."),
+    h("section", { class: "hoja" },
+      cola.length
+        ? [h("p", { class: "numero" }, cuantas(cola.length, "tarjeta", "tarjetas")), h("p", { class: "suave" }, resumenCola(cola)),
+          h("button", { class: "principal ancho grande", onclick: () => estudiar(patrones, patrones) }, "Empezar")]
+        : h("p", {}, "Por hoy no te toca repasar nada. Vuelve mañana.")),
+    h("div", { class: "fila" }, h("span", {}, "Fijas dominadas"), h("span", { class: "suave" }, `${dominados(fijas)} de ${fijas.length}`)),
+    barra(dominados(fijas), fijas.length),
+    falladas.length > 0 && h("button", { class: "opcion", style: "margin-top:1.25rem", onclick: () => ir("sesion", { cola: () => masFlojos(patrones.filter(fallada)) }) }, `Repasar las que fallé (${falladas.length})`),
+    h("details", { style: "margin-top:1.25rem" }, h("summary", {}, "Cómo funciona"),
+      h("p", {}, "Las fijas son lo que cayó en 2 exámenes o más. Salen primero; después sigue el resto."),
+      h("p", {}, `Lo que sabes vuelve cada vez más tarde. Dominas una tarjeta cuando la sabes ${DOMINADA} veces seguidas, en días distintos.`),
+      h("p", {}, "Una tarjeta fallada sale de la lista cuando la sabes otro día."),
+      h("p", { class: "suave" }, "Que algo se haya repetido no asegura que vuelva a caer. Las claves vienen de academias; ninguna es oficial. Es material de estudio, no una guía clínica.")),
+    h("button", { class: "enlace", onclick: () => ir("revisar") }, "Revisar y corregir patrones"),
   );
 }
 
+// ---- Áreas
+function areas() {
+  pintar(h("h1", {}, "Áreas"), elegirAlcance(areas),
+    especialidades.map((area) => { const lista = enAlcance(deArea(area)); return lista.length > 0 && grupo(area, lista, () => ir("area", { area })); }));
+}
+function area({ area: nombre }) {
+  const todos = deArea(nombre), lista = enAlcance(todos), cola = pendientes(todos, lista);
+  pintar(
+    h("button", { class: "enlace", onclick: () => history.back() }, "‹ Áreas"),
+    h("h1", {}, nombre),
+    elegirAlcance(() => area({ area: nombre })),
+    !lista.length ? h("p", { class: "hoja" }, "Esta área todavía no tiene fijas. Elige «Todos».")
+      : [h("section", { class: "hoja" },
+          h("p", { class: "numero" }, cola.length ? cuantas(cola.length, "tarjeta", "tarjetas") : "Estás al día"),
+          h("p", { class: "suave" }, cola.length ? resumenCola(cola) : "Por hoy no te toca repasar nada de esta área."),
+          h("button", { class: "ancho grande" + (cola.length ? " principal" : ""), onclick: () => estudiar(todos, lista, lista) },
+            cola.length ? "Empezar" : "Repasar de todos modos")),
+        h("h2", {}, "O elige un tema"),
+        [...new Set(lista.map((p) => p.tema))].map((tema) => {
+          const suyos = lista.filter((p) => p.tema === tema);
+          return grupo(tema, suyos, () => estudiar(todos.filter((p) => p.tema === tema), suyos, suyos));
+        })],
+  );
+}
+
+// ---- Sesión de estudio
 let teclas = null;
-function sesion(cola) {
-  cola = [...cola];
-  const total = cola.length, falladas = new Set();
+function sesion({ cola: armar, mas }) {
+  const cola = armar(), total = cola.length, falladas = new Set();
   let hechas = 0;
   const responder = (p, supo) => {
     const c = estado.cajas[p.id] || { caja: 0, vence: 0 }, dia = hoy();
     if (!supo) {
       falladas.add(p.id);
-      estado.cajas[p.id] = { caja: 0, vence: dia };
+      estado.cajas[p.id] = { caja: 0, vence: dia, fallo: dia };
       cola.splice(Math.min(4, cola.length), 0, p); // vuelve a salir en unas tarjetas
     } else {
       hechas++;
       // Sube una vez por día: repetirla en la misma sesión no la da por dominada.
-      const caja = falladas.has(p.id) || (c.visto === dia) ? Math.max(c.caja, 1) : Math.min(c.caja + 1, DIAS.length - 1);
-      estado.cajas[p.id] = { caja, vence: dia + DIAS[caja], visto: dia };
+      const nueva = falladas.has(p.id) || c.visto === dia ? Math.max(c.caja, 1) : Math.min(c.caja + 1, DIAS.length - 1);
+      estado.cajas[p.id] = { caja: nueva, vence: dia + DIAS[nueva], visto: dia };
+      if (c.fallo === dia) estado.cajas[p.id].fallo = dia; // sigue en «las que fallé» hasta saberla otro día
     }
     guardar();
     siguiente();
   };
+  const acciones = (...botones) => h("div", { class: "acciones" }, h("div", {}, botones));
   const siguiente = () => {
     const p = cola.shift();
     if (!p) return fin();
     const detalle = h("div", { hidden: true, "aria-live": "polite" });
-    const ver = h("button", { class: "principal ancho", style: "margin-top:1rem", onclick: () => mostrar() }, "Ver respuesta");
     const mostrar = () => {
-      ver.hidden = true;
       detalle.hidden = false;
-      const si = h("button", { class: "principal", onclick: () => responder(p, true) }, "La sabía");
       // El tema sale con la respuesta: antes la delataría.
-      detalle.append(...solucion(p).filter(Boolean), h("p", { class: "suave" }, lugar(p)), h("div", { class: "dos" }, h("button", { onclick: () => responder(p, false) }, "No la sabía"), si), corregir(p));
+      detalle.append(...solucion(p, () => { teclas = null; }).flat().filter(Boolean));
+      const si = h("button", { class: "bien grande", onclick: () => responder(p, true) }, "La sabía");
+      zona.replaceWith(acciones(h("button", { class: "mal grande", onclick: () => responder(p, false) }, "No la sabía"), si));
       si.focus({ preventScroll: true });
       teclas = { 1: () => responder(p, false), 2: () => responder(p, true) };
     };
+    const ver = h("button", { class: "principal grande", onclick: mostrar }, "Ver respuesta"), zona = acciones(ver);
     teclas = { " ": mostrar, Enter: mostrar };
     pintar(
-      h("div", { class: "fila" }, h("button", { class: "enlace", onclick: () => ir("estudiar") }, "Terminar"), h("span", { class: "suave" }, `${hechas} de ${total}`)),
-      h("div", { class: "barra", "aria-hidden": "true" }, h("i", { style: `width:${(100 * hechas) / total}%` })),
-      h("section", { class: "hoja" }, pistas(p), ver, detalle),
+      h("div", { class: "avance" }, h("button", { "aria-label": "Terminar", onclick: () => history.back() }, "×"), barra(hechas, total), h("span", { class: "suave" }, `${hechas}/${total}`)),
+      h("section", { class: "hoja" }, pistas(p), detalle),
+      zona,
     );
     ver.focus({ preventScroll: true });
   };
   const fin = () => {
     teclas = null;
+    document.body.classList.remove("en-sesion");
+    const quedan = mas ? mas().length : 0;
     pintar(
-      h("h1", {}, "Sesión terminada"),
-      h("p", {}, `Supiste ${total - falladas.size} de ${total} a la primera.`),
+      h("h1", {}, "¡Listo!"),
+      h("p", { class: "numero", style: "margin:.75rem 0" }, `Supiste ${total - falladas.size} de ${total} a la primera`),
+      h("button", { class: "principal ancho grande", onclick: () => history.back() }, "Terminar"),
+      quedan > 0 && h("button", { class: "opcion", onclick: () => ir("sesion", { cola: mas, mas }, true) }, `Seguir con ${cuantas(quedan, "tarjeta", "tarjetas")} más`),
       falladas.size > 0 && h("h2", {}, "Para volver a mirar"),
       [...falladas].map((id) => ficha(porId.get(id))),
-      h("button", { class: "principal ancho", onclick: () => ir("estudiar") }, "Volver al inicio"),
     );
   };
   siguiente();
 }
 
 // ---- Buscar
-const ficha = (p) => h("article", { class: "hoja lista" }, h("div", { class: "suave" }, lugar(p)), pistas(p), solucion(p));
+const ficha = (p) => h("article", { class: "hoja lista" }, pistas(p), solucion(p));
+const MAXIMO = 50; // más fichas a la vez no se leen y hacen lento el teléfono
 let consulta = "";
 function buscar() {
   const zona = h("div"), cuenta = h("p", { class: "suave", "aria-live": "polite" });
@@ -239,8 +300,8 @@ function buscar() {
     const palabras = simple(consulta).split(/\s+/).filter(Boolean);
     const lista = palabras.length ? patrones.filter((p) => palabras.every((w) => p.texto.includes(w))) : [];
     cuenta.textContent = !palabras.length ? "Prueba con «sangrado», «cesárea» o «Rh»."
-      : lista.length ? `${lista.length} ${lista.length === 1 ? "patrón" : "patrones"}` : "Ningún patrón tiene esas palabras. Prueba con menos o con un sinónimo.";
-    zona.replaceChildren(...lista.sort((a, b) => b.nivel - a.nivel).map(ficha));
+      : lista.length ? cuantas(lista.length, "patrón", "patrones") + (lista.length > MAXIMO ? `. Se muestran ${MAXIMO}: escribe otra palabra para acotar.` : "") : "Ningún patrón tiene esas palabras. Prueba con menos o con un sinónimo.";
+    zona.replaceChildren(...lista.sort((a, b) => b.nivel - a.nivel).slice(0, MAXIMO).map(ficha));
   };
   pintar(h("h1", {}, "Buscar"), h("label", { for: "q" }, "Pista, enfermedad o código"),
     h("input", { id: "q", type: "search", autocomplete: "off", value: consulta, oninput: (e) => { consulta = e.target.value; filtrar(); } }), cuenta, zona);
@@ -259,15 +320,15 @@ function formulario(p, alGuardar) {
       alGuardar();
     } }, "Guardar corrección"));
 }
-function corregir(p) {
-  const caja = h("div");
+function corregir(p, alAbrir) {
+  const zona = h("div");
   const boton = h("button", { class: "enlace", onclick: () => {
-    teclas = null;
-    caja.replaceChildren(formulario(p, () => caja.replaceChildren(h("p", { class: "suave", role: "status" }, "Corrección guardada. Envíala desde Revisar."))));
-    caja.querySelector("textarea").focus();
+    alAbrir?.();
+    zona.replaceChildren(formulario(p, () => zona.replaceChildren(h("p", { class: "suave", role: "status" }, "Corrección guardada. Envíala desde Hoy, en «Revisar y corregir patrones»."))));
+    zona.querySelector("textarea").focus();
   } }, "Corregir este patrón");
-  caja.append(boton);
-  return caja;
+  zona.append(boton);
+  return zona;
 }
 const correcciones = () => patrones.filter((p) => estado.revision[p.id]?.estado === "corregir");
 function resumen() {
@@ -276,7 +337,6 @@ function resumen() {
     "", `BIEN (${bien.length}): ${bien.map((p) => p.id).join(", ")}`].join("\n");
 }
 function revisar() {
-  teclas = null;
   const suyos = deEspecialidad();
   const faltan = suyos.filter((p) => !estado.revision[p.id]).sort((a, b) => dudoso(b) - dudoso(a) || b.nivel - a.nivel);
   const p = faltan[0], lista = correcciones(), hechos = suyos.length - faltan.length;
@@ -293,11 +353,14 @@ function revisar() {
     }
   };
   pintar(
+    h("button", { class: "enlace", onclick: () => history.back() }, "‹ Volver"),
     h("h1", {}, "Revisar"),
     h("p", { class: "suave" }, `${hechos} de ${suyos.length} revisados. Primero salen los de clave dudosa.`),
-    selectorEspecialidad(revisar),
-    h("div", { class: "barra", "aria-hidden": "true" }, h("i", { style: `width:${(100 * hechos) / suyos.length}%` })),
-    p ? h("section", { class: "hoja" }, h("div", { class: "suave" }, lugar(p)), pistas(p), solucion(p),
+    especialidades.length > 1 && [h("label", { for: "esp" }, "Área"),
+      h("select", { id: "esp", style: "margin-bottom:1rem", onchange: (e) => { estado.esp = e.target.value; guardar(); revisar(); document.getElementById("esp").focus(); } },
+        h("option", { value: "" }, "Todas"), especialidades.map((x) => h("option", { value: x, selected: x === estado.esp }, x)))],
+    barra(hechos, suyos.length),
+    p ? h("section", { class: "hoja" }, pistas(p), solucion(p, false),
       h("div", { class: "dos" },
         h("button", { onclick: () => { zona.replaceChildren(formulario(p, revisar)); zona.querySelector("textarea").focus(); } }, "Corregir"),
         h("button", { class: "principal", onclick: () => { estado.revision[p.id] = { estado: "bien" }; guardar(); revisar(); } }, "Está bien")), zona)
@@ -312,15 +375,24 @@ function revisar() {
 }
 
 // ---- Navegación
-const secciones = { estudiar, buscar, revisar };
-function ir(cual) {
+// Cada pantalla entra al historial para que «atrás» del teléfono no cierre la app.
+const secciones = { hoy: hoyVista, areas, area, buscar, revisar, sesion };
+const PESTANA = { hoy: "hoy", revisar: "hoy", areas: "areas", area: "areas", buscar: "buscar" };
+function mostrar(cual, datos) {
   teclas = null;
-  document.querySelectorAll("nav button").forEach((b) => (b.dataset.ir === cual ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current")));
-  secciones[cual]();
+  document.body.classList.toggle("en-sesion", cual === "sesion");
+  document.querySelectorAll("nav button").forEach((b) => (b.dataset.ir === PESTANA[cual] ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current")));
+  secciones[cual](datos);
 }
-document.querySelector("nav").addEventListener("click", (e) => e.target.dataset.ir && ir(e.target.dataset.ir));
+function ir(cual, datos = {}, reemplazar = false) {
+  history[reemplazar ? "replaceState" : "pushState"]({ cual, area: datos.area }, "");
+  mostrar(cual, datos);
+}
+// Una sesión no se puede retomar con «adelante»: se vuelve al inicio.
+addEventListener("popstate", (e) => (e.state && e.state.cual !== "sesion" ? mostrar(e.state.cual, e.state) : ir("hoy", {}, true)));
+document.querySelector("nav").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) ir(b.dataset.ir); });
 document.addEventListener("keydown", (e) => {
-  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.target.closest("button, input, textarea, select")) return;
+  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.target.closest("button, input, textarea, select, summary")) return;
   const accion = teclas?.[e.key];
   if (accion) { e.preventDefault(); accion(); }
 });
@@ -330,7 +402,7 @@ document.addEventListener("keydown", (e) => { // 1 y 2 también con un botón en
 });
 for (const p of patrones) p.texto = simple([p.id, p.esp, p.tema, p.pistas, p.respuesta, p.distincion || ""].join(" "));
 document.title = titulo;
-ir("estudiar");
+ir("hoy", {}, true);
 </script>
 </body>
 </html>

@@ -75,10 +75,11 @@ def lista(p):
 
 def limpio(s):
     """Cambia los ID de pregunta, que no le sirven a quien revisa, por «una pregunta» y «otra»."""
+    empieza_con_id = s.startswith("`")
     s = re.sub(r" \(`[^`]*`\)", "", s)
     nombres = iter(("una pregunta", "otra"))
     s = re.sub(r"`[^`]*`", lambda m: next(nombres, "otra"), s)
-    return s[:1].upper() + s[1:]
+    return s[:1].upper() + s[1:] if empieza_con_id else s  # «pH» no se cambia por «PH»
 
 
 def contar(patrones, preguntas, ap):

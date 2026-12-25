@@ -175,6 +175,15 @@ class Demo(unittest.TestCase):
         for privado in ("ESS_", "OBST_00", "CIRU_00", "academia_a", "banco_base"):
             self.assertNotIn(privado, html)
 
+    def test_limpio_solo_pone_mayuscula_si_el_texto_empezaba_con_un_id(self):
+        self.assertEqual(guia.limpio("`A_1` pide otra cosa"), "Una pregunta pide otra cosa")
+        self.assertEqual(guia.limpio("pH >4,5"), "pH >4,5")
+
+    def test_la_app_dice_en_cuantos_examenes_cayo_cada_patron(self):
+        especialidades = guia.cargar(self.base)[0]
+        contados = {p["id"]: p["n"] for e in especialidades for p in e["patrones"]}
+        self.assertEqual({p["id"]: p["n"] for p in app.datos(especialidades)["patrones"]}, contados)
+
     def test_un_texto_no_puede_cerrar_el_script_de_la_app(self):
         especialidades = guia.cargar(self.base)[0]
         especialidades[0]["patrones"][0]["pistas"] = "</script><b>"
