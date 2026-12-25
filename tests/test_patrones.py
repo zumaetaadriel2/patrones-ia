@@ -175,6 +175,24 @@ class Demo(unittest.TestCase):
         for privado in ("ESS_", "OBST_00", "CIRU_00", "academia_a", "banco_base"):
             self.assertNotIn(privado, html)
 
+    def test_la_app_no_repite_el_titulo_trampa(self):
+        self.assertEqual(app.trampa({"distincion": "Trampa: «referir» sin la dosis"}), "«referir» sin la dosis")
+        self.assertEqual(app.trampa({"distincion": "Trampas: alcalosis"}), "Alcalosis")
+        self.assertIsNone(app.trampa({"distincion": None}))
+
+    def test_la_app_lleva_que_marcar_y_avisa_de_la_trampa_sin_revisar(self):
+        especialidades = guia.cargar(self.base)[0]
+        especialidades[0]["patrones"][0].update(marca="La primera, si está", trampa_ia=True)
+        uno, *resto = app.datos(especialidades)["patrones"]
+        self.assertEqual((uno["marca"], uno["trampa_ia"]), ("La primera, si está", True))
+        self.assertTrue(all(p["marca"] is None and p["trampa_ia"] is False for p in resto))
+
+    def test_deja_el_worker_junto_a_la_carpeta_de_la_app(self):
+        with contextlib.redirect_stdout(io.StringIO()):
+            app.main(["--base", str(self.base)])
+        worker = (self.base / "guias/essalud/worker.js").read_text(encoding="utf-8")
+        self.assertIn('from "./app/index.html"', worker)
+
     def test_limpio_solo_pone_mayuscula_si_el_texto_empezaba_con_un_id(self):
         self.assertEqual(guia.limpio("`A_1` pide otra cosa"), "Una pregunta pide otra cosa")
         self.assertEqual(guia.limpio("pH >4,5"), "pH >4,5")

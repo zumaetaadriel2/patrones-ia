@@ -161,7 +161,9 @@ def markdown(esp, preguntas, cfg, en_otras=frozenset()):
             o += ["", f"### {tema}"]
         o += ["", f"**{p['pistas']} → {p['respuesta']}** {nivel(p)}{' 🤖' if p['ia'] else ''} · {p['id']}"]
         if p["distincion"]:
-            o.append(f"- No confundir: {p['distincion']}")
+            o.append(f"- Trampa: {p['distincion']}{' (escrita con IA, sin revisar)' if p.get('trampa_ia') else ''}")
+        if p.get("marca"):
+            o.append(f"- ✅ Qué marcar: {p['marca']}")
         if p["alerta"]:
             o.append(f"- ⚠️ {p['alerta']}")
         if p.get("guia"):
