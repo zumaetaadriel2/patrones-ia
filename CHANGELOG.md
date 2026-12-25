@@ -7,6 +7,12 @@ Este archivo sigue el formato de [Keep a Changelog](https://keepachangelog.com/e
 ### Added
 
 - Exportación a Anki, con un mazo por curso: todos los patrones como pregunta y respuesta, con la pepa, la trampa y los avisos de cada clave. Primero salen los que más se repiten.
+- App: una sesión o un simulacro sin terminar se puede continuar desde Hoy, en el mismo equipo. En los simulacros con tiempo, el reloj se detiene al salir.
+- App, simulacro: cantidad de tarjetas a elección, además de 10, 20, 50 y 100.
+
+### Fixed
+
+- App: el contador avanza con cada tarjeta respondida. Antes, al fallarlas, se quedaba en 0 y se repetían siempre las mismas 5. Ahora lo fallado vuelve una sola vez, al final de la sesión.
 
 ## [0.2.0] - 2026-12-25
 
